@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Kumbh Crowd Analytics — Event Command, Ramkund</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"/>
+<style>
+:root{
+  /* ---- Google brand palette ---- */
+  --g-blue:#4285F4;     --g-blue-dark:#1A73E8;  --g-blue-lo:#E8F0FE;
+  --g-red:#EA4335;      --g-red-dark:#C5221F;   --g-red-lo:#FCE8E6;
+  --g-yellow:#FBBC05;   --g-yellow-dark:#E37400;--g-yellow-lo:#FEF7E0;
+  --g-green:#34A853;    --g-green-dark:#188038; --g-green-lo:#E6F4EA;
+  --ink:#202124; --ink2:#5F6368; --ink3:#80868B;
+  --line:#DADCE0; --line2:#E8EAED; --bg:#F8F9FA; --white:#FFFFFF;
+  --r:8px; --r-lg:12px;
+  --shadow:0 1px 2px rgba(60,64,67,.08),0 1px 3px rgba(60,64,67,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:13px}
+body{font-family:'Roboto',Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+.mono{font-family:'Roboto Mono',monospace}
+input[type=file]{display:none}
+input[type=range]{width:100%;accent-color:var(--g-blue);cursor:pointer}
+select,input[type=number],input[type=text]{width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:6px;font-size:11px;font-family:'Roboto',sans-serif;background:var(--white);color:var(--ink)}
+select:focus,input:focus{outline:2px solid var(--g-blue);outline-offset:1px;border-color:var(--g-blue)}
+button{font-family:'Roboto',sans-serif;cursor:pointer}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:2px}
+.hidden{display:none !important}
+
+/* ===================== LOGIN OVERLAY ===================== */
+.login-mask{position:fixed;inset:0;background:rgba(32,33,36,.55);display:flex;align-items:center;justify-content:center;z-index:1000}
+.login-card{background:var(--white);border-radius:var(--r-lg);padding:32px;width:360px;box-shadow:0 8px 28px rgba(32,33,36,.28)}
+.login-mark{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:900;color:#fff;font-size:18px;margin-bottom:14px;
+  background:conic-gradient(from 0deg,var(--g-blue) 0 90deg,var(--g-red) 90deg 180deg,var(--g-yellow) 180deg 270deg,var(--g-green) 270deg 360deg)}
+.login-title{font-size:16px;font-weight:700;margin-bottom:3px}
+.login-sub{font-size:11px;color:var(--ink2);margin-bottom:18px}
+.login-row{margin-bottom:12px}
+.login-lab{font-size:10px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;display:block}
+.login-btn{width:100%;background:var(--g-blue);color:#fff;border:none;border-radius:6px;padding:10px;font-size:12px;font-weight:600;margin-top:6px;transition:background .15s}
+.login-btn:hover{background:var(--g-blue-dark)}
+
+/* ===================== HEADER ===================== */
+.header{background:var(--white);border-bottom:1px solid var(--line);padding:0 26px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-mark{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:900;
+  background:conic-gradient(from 0deg,var(--g-blue) 0 90deg,var(--g-red) 90deg 180deg,var(--g-yellow) 180deg 270deg,var(--g-green) 270deg 360deg)}
+.header-title{font-size:14px;font-weight:700}
+.header-sub{font-size:11px;color:var(--ink3);margin-left:5px}
+.header-right{display:flex;align-items:center;gap:18px}
+.op-chip{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink2);background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:4px 10px 4px 4px}
+.op-avatar{width:20px;height:20px;border-radius:50%;background:var(--g-blue);color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700}
+.live-badge{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--g-green);letter-spacing:.02em}
+.live-badge.sim{color:var(--g-yellow-dark)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--g-green);animation:blink 1.4s ease-in-out infinite}
+.live-badge.sim .live-dot{background:var(--g-yellow-dark)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.clock{font-family:'Roboto Mono',monospace;font-size:12px;color:var(--ink3)}
+
+/* status banner */
+.status-banner{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:var(--r);font-size:12px;font-weight:600;color:#fff;
+  background:var(--g-green);transition:background .3s}
+.status-banner.amber{background:var(--g-yellow-dark)}
+.status-banner.red{background:var(--g-red)}
+.status-banner .sb-dot{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+.status-banner .sb-sub{font-weight:400;opacity:.9;font-size:11px}
+
+/* ===================== PAGE ===================== */
+.page{max-width:1480px;margin:0 auto;padding:18px 26px;display:flex;flex-direction:column;gap:16px}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);margin-bottom:9px;display:flex;align-items:center;justify-content:space-between}
+
+/* ===================== CAMERA STRIP ===================== */
+.cam-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:start}
+.cam-card{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow)}
+.cam-card-header{padding:9px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line2)}
+.cam-id-wrap{display:flex;align-items:center;gap:7px}
+.cam-id{font-family:'Roboto Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--g-blue-dark);background:var(--g-blue-lo);padding:2px 7px;border-radius:4px}
+.cam-title{font-size:11px;font-weight:600}
+.cam-header-right{display:flex;align-items:center;gap:7px}
+.health-pill{display:flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.03em;padding:2px 7px;border-radius:10px;text-transform:uppercase}
+.health-pill .dot{width:5px;height:5px;border-radius:50%}
+.health-pill.live{background:var(--g-green-lo);color:var(--g-green-dark)}.health-pill.live .dot{background:var(--g-green);animation:blink 1.4s infinite}
+.health-pill.degraded{background:var(--g-yellow-lo);color:var(--g-yellow-dark)}.health-pill.degraded .dot{background:var(--g-yellow-dark)}
+.health-pill.frozen{background:var(--g-red-lo);color:var(--g-red-dark)}.health-pill.frozen .dot{background:var(--g-red)}
+.health-pill.offline{background:var(--line2);color:var(--ink3)}.health-pill.offline .dot{background:var(--ink3)}
+.settings-btn{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:600;color:var(--ink3);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:3px 7px;transition:all .15s}
+.settings-btn:hover,.settings-btn.open{color:var(--g-blue);border-color:var(--g-blue);background:var(--g-blue-lo)}
+.hm-btn{font-size:10px;font-weight:600;color:var(--ink3);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:3px 7px;white-space:nowrap}
+.hm-btn.active{color:var(--g-yellow-dark);border-color:var(--g-yellow-dark);background:var(--g-yellow-lo)}
+
+.cam-screen{position:relative;aspect-ratio:16/9;background:#111317;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden}
+.cam-screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.cam-screen video.loaded{display:block}
+.cam-screen img.frame{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.cam-screen img.frame.loaded{display:block}
+.cam-upload-hint{display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;color:#aab}
+.cam-upload-hint.hidden{display:none}
+.upload-icon{width:36px;height:36px;border-radius:50%;background:#1c1f24;border:1px solid #2a2e35;display:grid;place-items:center;font-size:15px}
+.upload-label{font-size:11px;color:#9aa}
+.upload-sub{font-size:10px;color:#778;opacity:.8}
+.heatmap-canvas{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+.heatmap-canvas.visible{display:block}
+.cam-overlay{position:absolute;bottom:8px;left:8px;background:rgba(32,33,36,.6);backdrop-filter:blur(4px);border-radius:5px;padding:3px 8px;font-family:'Roboto Mono',monospace;font-size:11px;font-weight:600;color:#fff;display:none}
+.cam-overlay.visible{display:block}
+.cam-frozen-flag{position:absolute;top:8px;right:8px;background:var(--g-red);color:#fff;font-size:9px;font-weight:700;padding:3px 8px;border-radius:4px;display:none;letter-spacing:.03em}
+.cam-frozen-flag.visible{display:block}
+.zoom-btn{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:6px;background:rgba(32,33,36,.55);backdrop-filter:blur(4px);border:none;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;z-index:5;transition:background .15s}
+.zoom-btn:hover{background:var(--g-blue)}
+
+/* zoom lightbox */
+.zoom-mask{position:fixed;inset:0;background:rgba(15,17,23,.82);display:none;align-items:center;justify-content:center;z-index:900}
+.zoom-mask.open{display:flex}
+.zoom-box{width:min(90vw,1100px);background:#0F1117;border-radius:var(--r-lg);overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.zoom-box-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#16181D}
+.zoom-box-title{color:#fff;font-size:12px;font-weight:700}
+.zoom-box-sub{color:#9aa;font-size:10px;margin-left:8px}
+.zoom-close{background:none;border:none;color:#fff;font-size:18px;line-height:1;padding:2px 6px;border-radius:5px}
+.zoom-close:hover{background:rgba(255,255,255,.12)}
+.zoom-screen{position:relative;aspect-ratio:16/9;background:#000;display:flex;align-items:center;justify-content:center}
+.zoom-screen video,.zoom-screen img{width:100%;height:100%;object-fit:contain;display:none}
+.zoom-screen video.loaded,.zoom-screen img.loaded{display:block}
+.zoom-empty{color:#778;font-size:12px}
+
+.cam-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:10px 12px;border-top:1px solid var(--line2)}
+.cam-tile{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px 8px;border-left:3px solid var(--line)}
+.cam-tile.in{border-left-color:var(--g-green)}
+.cam-tile.out{border-left-color:var(--g-red)}
+.cam-tile-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.cam-tile-lab{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.cam-tile-val{font-family:'Roboto Mono',monospace;font-size:17px;font-weight:700;line-height:1}
+
+.cam-conf-row{padding:8px 12px;border-top:1px solid var(--line2);display:flex;align-items:center;gap:10px}
+.cam-conf-lab{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;font-weight:700;white-space:nowrap}
+.cam-conf-val{font-family:'Roboto Mono',monospace;font-size:12px;font-weight:700;white-space:nowrap}
+.cam-spark{flex:1;height:24px}
+
+.cam-analysis{padding:8px 12px 10px;border-top:1px solid var(--line2);display:flex;gap:14px;flex-wrap:wrap}
+.cam-analysis-title{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;font-weight:700;width:100%;margin-bottom:1px}
+.cam-stat{display:flex;flex-direction:column;gap:1px}
+.cam-stat-val{font-family:'Roboto Mono',monospace;font-size:13px;font-weight:600}
+.cam-stat-lab{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.03em}
+
+.plate-log{padding:5px 12px 9px;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line2)}
+.plate-row{display:flex;justify-content:space-between;align-items:center;font-size:10px;padding:2px 0;border-bottom:1px solid var(--line2)}
+.plate-row:last-child{border-bottom:none}
+.plate-num{font-family:'Roboto Mono',monospace;font-weight:600;font-size:11px}
+.plate-type{color:var(--ink3)}
+.plate-time{font-family:'Roboto Mono',monospace;color:var(--ink3);font-size:10px}
+.plate-empty{font-size:10px;color:var(--ink3);font-style:italic;padding:3px 0}
+
+/* SETTINGS PANEL */
+.settings-panel{display:none;border-top:1px solid var(--line);background:var(--bg);padding:12px}
+.settings-panel.open{display:block}
+.ctrl-section{margin-bottom:12px}
+.ctrl-section:last-child{margin-bottom:0}
+.ctrl-section-title{font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.ctrl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ctrl-row{display:flex;flex-direction:column;gap:3px}
+.ctrl-label{font-size:10px;font-weight:500;color:var(--ink2);display:flex;justify-content:space-between;align-items:center}
+.ctrl-label span{font-family:'Roboto Mono',monospace;font-size:10px;font-weight:700;color:var(--g-blue-dark)}
+.preset-row{display:flex;gap:6px;margin-bottom:8px}
+.preset-btn{flex:1;font-size:10px;font-weight:600;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--white);color:var(--ink2)}
+.preset-btn.active{background:var(--g-blue);color:#fff;border-color:var(--g-blue)}
+
+/* ===================== KPI ROW ===================== */
+.kpi-row{display:grid;grid-template-columns:repeat(9,1fr);gap:10px}
+.kpi{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;position:relative;box-shadow:var(--shadow)}
+.kpi-src{position:absolute;top:8px;right:9px;font-size:9px;color:var(--ink3);cursor:help}
+.kpi-src .tip{display:none;position:absolute;top:16px;right:0;background:var(--ink);color:#fff;border-radius:6px;padding:8px 10px;width:200px;font-size:10px;font-weight:400;line-height:1.45;z-index:200;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.kpi-src:hover .tip{display:block}
+.kpi-src .tip b{color:#8AB4F8;display:block;margin-bottom:3px}
+.kpi-label{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;font-weight:700;margin-bottom:5px}
+.kpi-value{font-family:'Roboto Mono',monospace;font-size:21px;font-weight:700;line-height:1}
+.kpi-unit{font-size:9px;color:var(--ink3);margin-top:3px}
+.kpi-baseline{font-size:9px;font-weight:700;margin-top:4px;display:inline-flex;align-items:center;gap:3px}
+.kpi-baseline.up{color:var(--g-red)}.kpi-baseline.down{color:var(--g-green)}.kpi-baseline.flat{color:var(--ink3)}
+
+/* ===================== EVENT SCHEDULE BANNER ===================== */
+.sched-banner{display:flex;align-items:center;gap:14px;background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;box-shadow:var(--shadow)}
+.sched-next-icon{width:30px;height:30px;border-radius:50%;background:var(--g-blue-lo);color:var(--g-blue-dark);display:grid;place-items:center;font-size:14px;flex-shrink:0}
+.sched-next-text{font-size:12px;font-weight:600}
+.sched-next-sub{font-size:10px;color:var(--ink3)}
+.sched-list{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.sched-chip{font-size:10px;padding:4px 9px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.sched-chip.next{background:var(--g-blue-lo);border-color:var(--g-blue);color:var(--g-blue-dark);font-weight:700}
+.sched-chip.past{opacity:.45}
+
+/* ===================== PIPELINE ===================== */
+.pipeline-wrap{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px 24px 16px;box-shadow:var(--shadow)}
+.pipeline{display:flex;align-items:center;justify-content:space-between}
+.pipe-node{display:flex;flex-direction:column;align-items:center;gap:6px;width:120px}
+.pipe-circle{width:54px;height:54px;border-radius:50%;background:var(--bg);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .3s}
+.pipe-circle.b{border-color:var(--g-blue);background:var(--g-blue-lo)}
+.pipe-circle.a{border-color:var(--g-green);background:var(--g-green-lo)}
+.pipe-circle.g{border-color:var(--g-green);background:var(--g-green-lo)}
+.pipe-circle.r{border-color:var(--g-red);background:var(--g-red-lo);animation:pulseRing 1.4s infinite}
+@keyframes pulseRing{0%,100%{box-shadow:0 0 0 0 rgba(234,67,53,.35)}50%{box-shadow:0 0 0 6px rgba(234,67,53,.12)}}
+.pipe-icon{font-size:15px;line-height:1}
+.pipe-num{font-family:'Roboto Mono',monospace;font-size:11px;font-weight:700;color:var(--ink3)}
+.pipe-num.on{color:var(--ink)}
+.pipe-label{font-size:11px;font-weight:600;margin-top:2px}
+.pipe-sub{font-size:9px;color:var(--ink3)}
+.pipe-arrow{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 6px;margin-top:-22px}
+.pipe-line{width:100%;height:2px;background:var(--line);border-radius:1px}
+.pipe-line.on{background:var(--g-blue)}
+.pipe-eta,.pipe-foot{font-size:9px;color:var(--ink3)}
+.occ-row{display:flex;align-items:center;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line2)}
+.occ-label{font-size:10px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.occ-track{flex:1;height:8px;background:var(--line2);border-radius:4px;overflow:hidden}
+.occ-fill{height:100%;border-radius:4px;transition:width .5s,background .3s}
+.occ-pct{font-family:'Roboto Mono',monospace;font-size:12px;font-weight:700;white-space:nowrap}
+
+/* ===================== STATUS BANNER + EARLY WARNING ===================== */
+.warn-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.warn-card{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;box-shadow:var(--shadow)}
+.warn-label{font-size:10px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.03em}
+.warn-val{font-family:'Roboto Mono',monospace;font-size:22px;font-weight:700;margin:5px 0 2px}
+.warn-unit{font-size:9px;color:var(--ink3)}
+.warn-src{font-size:9px;color:var(--ink3);margin-top:6px;border-top:1px solid var(--line2);padding-top:6px}
+
+/* ===================== GENERIC PANEL ===================== */
+.panel{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow)}
+.panel-hd{padding:13px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line2);gap:10px}
+.panel-title{font-size:12px;font-weight:700}
+.panel-sub{font-size:10px;color:var(--ink3);margin-top:1px}
+.chart-wrap{padding:8px 14px 4px}
+
+.metrics-row{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px}
+.s-grid{display:grid;gap:6px;padding:12px}
+.s-grid.g2{grid-template-columns:repeat(2,1fr)}
+.s-grid.g3{grid-template-columns:repeat(3,1fr)}
+.s-grid.g4{grid-template-columns:repeat(4,1fr)}
+.s-cell{border-radius:6px;padding:10px 0;text-align:center;font-family:'Roboto Mono',monospace;font-weight:700;font-size:15px;border:1px solid transparent}
+.s-cell-sub{font-size:9px;font-weight:400;margin-top:2px}
+
+.breach-log{max-height:90px;overflow-y:auto;display:flex;flex-direction:column;gap:3px}
+.breach-row{display:flex;justify-content:space-between;font-size:10px;padding:3px 0;border-bottom:1px solid var(--line2)}
+.breach-t{font-family:'Roboto Mono',monospace;color:var(--ink3)}
+.breach-d{color:var(--g-red);font-weight:700}
+
+/* incident feed w/ ack-resolve */
+.incident-list{max-height:200px;overflow-y:auto;padding:6px 12px}
+.incident{border-left:3px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;margin-bottom:6px;transition:all .2s}
+.incident.critical{border-left-color:var(--g-red)}
+.incident.high{border-left-color:var(--g-yellow-dark)}
+.incident.med{border-left-color:var(--g-blue)}
+.incident.escalated{animation:escPulse 1s infinite;background:var(--g-red-lo)}
+@keyframes escPulse{0%,100%{box-shadow:0 0 0 0 rgba(234,67,53,.3)}50%{box-shadow:0 0 0 4px rgba(234,67,53,.12)}}
+.incident.acknowledged{opacity:.65}
+.incident.resolved{opacity:.4}
+.inc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.inc-msg{font-size:11px;font-weight:600;line-height:1.35}
+.inc-meta{font-size:9px;color:var(--ink3);margin-top:3px}
+.inc-badge{font-size:8px;font-weight:700;text-transform:uppercase;padding:1px 6px;border-radius:8px;white-space:nowrap}
+.inc-badge.critical{background:var(--g-red-lo);color:var(--g-red-dark)}
+.inc-badge.high{background:var(--g-yellow-lo);color:var(--g-yellow-dark)}
+.inc-badge.med{background:var(--g-blue-lo);color:var(--g-blue-dark)}
+.inc-actions{display:flex;gap:6px;margin-top:7px}
+.inc-btn{font-size:9px;font-weight:600;padding:3px 9px;border-radius:5px;border:1px solid var(--line);background:var(--white);color:var(--ink2)}
+.inc-btn.ack{border-color:var(--g-blue);color:var(--g-blue-dark)}
+.inc-btn.resolve{border-color:var(--g-green);color:var(--g-green-dark)}
+.inc-btn:disabled{opacity:.4;cursor:default}
+.inc-stamp{font-size:9px;color:var(--ink3);margin-top:5px;font-style:italic}
+.alert-counts{display:flex;justify-content:space-around;padding:10px 12px;border-top:1px solid var(--line2)}
+.ac-item{text-align:center}
+.ac-num{font-family:'Roboto Mono',monospace;font-size:17px;font-weight:700}
+.ac-lab{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.03em}
+.donut-wrap{display:flex;align-items:center;gap:14px;padding:10px 14px 14px}
+.comp-legend{display:flex;flex-direction:column;gap:5px}
+.comp-leg-item{display:flex;align-items:center;gap:6px;font-size:10px}
+.comp-leg-dot{width:8px;height:8px;border-radius:50%}
+.comp-leg-label{flex:1;color:var(--ink2)}
+.comp-leg-val{font-family:'Roboto Mono',monospace;font-weight:700}
+
+/* gate flow table */
+table.gate-table{width:100%;border-collapse:collapse;font-size:11px}
+table.gate-table th{text-align:left;font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.03em;padding:8px 14px;border-bottom:1px solid var(--line)}
+table.gate-table td{padding:9px 14px;border-bottom:1px solid var(--line2)}
+.gate-name{font-weight:600}
+.gate-net{font-weight:700;font-family:'Roboto Mono',monospace}
+.gate-load-track{display:inline-block;width:54px;height:5px;background:var(--line2);border-radius:3px;overflow:hidden;margin-right:6px;vertical-align:middle}
+.gate-load-fill{display:block;height:100%}
+.pill{font-size:9px;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:10px;letter-spacing:.02em}
+.pill.normal{background:var(--g-green-lo);color:var(--g-green-dark)}
+.pill.moderate{background:var(--g-yellow-lo);color:var(--g-yellow-dark)}
+.pill.high{background:#FCE8E6;color:var(--g-yellow-dark)}
+.pill.critical{background:var(--g-red-lo);color:var(--g-red-dark)}
+
+.twocol{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+
+/* recommendations */
+.rec-list{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.rec-card{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:var(--bg);border-radius:7px;padding:9px 11px;border-left:3px solid var(--line)}
+.rec-card.p1{border-left-color:var(--g-red)}
+.rec-card.p2{border-left-color:var(--g-yellow-dark)}
+.rec-card.p3{border-left-color:var(--g-blue)}
+.rec-badge{font-size:8px;font-weight:700;padding:1px 6px;border-radius:6px;margin-right:5px}
+.rec-card.p1 .rec-badge{background:var(--g-red-lo);color:var(--g-red-dark)}
+.rec-card.p2 .rec-badge{background:var(--g-yellow-lo);color:var(--g-yellow-dark)}
+.rec-card.p3 .rec-badge{background:var(--g-blue-lo);color:var(--g-blue-dark)}
+.rec-title{font-size:11px;font-weight:600}
+.rec-meta{font-size:9px;color:var(--ink3);margin-top:3px}
+.rec-status{font-size:9px;font-weight:700;white-space:nowrap;padding:2px 8px;border-radius:8px}
+.rec-status.active{background:var(--g-red-lo);color:var(--g-red-dark)}
+.rec-status.progress{background:var(--g-yellow-lo);color:var(--g-yellow-dark)}
+.rec-status.pending{background:var(--line2);color:var(--ink2)}
+.hil-note{font-size:9px;color:var(--ink3);padding:8px 14px 12px;border-top:1px solid var(--line2);font-style:italic}
+
+/* placeholders */
+.disclaimer-tag{font-size:8px;font-weight:700;background:var(--g-yellow-lo);color:var(--g-yellow-dark);padding:1px 6px;border-radius:6px;text-transform:uppercase}
+.note-banner{font-size:10px;color:var(--ink2);background:var(--g-yellow-lo);border:1px solid #F5E0A3;border-radius:6px;padding:8px 10px;line-height:1.4}
+.env-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.env-card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;text-align:center}
+.env-icon{font-size:18px}
+.env-val{font-family:'Roboto Mono',monospace;font-size:16px;font-weight:700;margin:4px 0 2px}
+.env-lab{font-size:9px;color:var(--ink3);text-transform:uppercase}
+.env-status{display:inline-block;margin-top:5px}
+
+.pred-stats{display:flex;justify-content:space-around;padding:4px 14px 14px}
+.pred-stat{text-align:center}
+.pred-stat-val{font-family:'Roboto Mono',monospace;font-size:17px;font-weight:700}
+.pred-stat-lab{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.03em;margin-top:2px}
+
+.zone-status-list{padding:6px 14px 14px;display:flex;flex-direction:column;gap:12px}
+.zone-status-item{display:flex;flex-direction:column;gap:5px}
+.zone-status-head{display:flex;justify-content:space-between;font-size:11px;font-weight:600}
+.zone-status-bar{height:6px;background:var(--line2);border-radius:3px;overflow:hidden}
+.zone-status-fill{height:100%;border-radius:3px;transition:width .5s,background .3s}
+.zone-status-meta{display:flex;justify-content:space-between;font-size:9px;color:var(--ink3)}
+
+/* map */
+#site-map{height:360px}
+.leaflet-popup-content{font-family:'Roboto',sans-serif;font-size:11px}
+.map-legend{display:flex;gap:14px;padding:10px 16px;border-top:1px solid var(--line2);flex-wrap:wrap}
+.map-legend-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--ink2)}
+.map-legend-dot{width:9px;height:9px;border-radius:50%}
+
+/* audit trail */
+.audit-list{max-height:260px;overflow-y:auto;padding:6px 14px}
+.audit-row{display:flex;gap:10px;font-size:10px;padding:6px 0;border-bottom:1px solid var(--line2)}
+.audit-t{font-family:'Roboto Mono',monospace;color:var(--ink3);white-space:nowrap}
+.audit-actor{font-weight:700;color:var(--g-blue-dark);white-space:nowrap}
+.audit-detail{color:var(--ink2)}
+.export-btn{font-size:10px;font-weight:600;color:var(--g-blue-dark);background:var(--g-blue-lo);border:1px solid var(--g-blue);border-radius:5px;padding:4px 10px}
+
+@media (max-width:1100px){.cam-strip{grid-template-columns:repeat(2,1fr)}.kpi-row{grid-template-columns:repeat(3,1fr)}.metrics-row{grid-template-columns:1fr}.twocol{grid-template-columns:1fr}.env-row{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<!-- ===================== HEADER ===================== -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-mark">K</div>
+    <div class="header-title">Kumbh Crowd Analytics</div>
+    <div class="header-sub">Event Command &middot; Ramkund Ghat, Nashik</div>
+  </div>
+  <div class="header-right">
+    <div class="op-chip"><span class="op-avatar">SD</span><span>Sandeep Deshmukh &middot; Shift 2 (14:00&ndash;22:00)</span></div>
+    <div class="live-badge sim" id="liveBadge"><span class="live-dot"></span><span id="liveBadgeText">SIM MODE</span></div>
+    <div class="clock" id="clock">00:00:00</div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- SITE-WIDE STATUS BANNER -->
+  <div class="status-banner" id="statusBanner">
+    <span class="sb-dot"></span>
+    <span id="sbText">SITE STATUS: NORMAL</span>
+    <span class="sb-sub" id="sbSub">All zones within safe operating range</span>
+  </div>
+
+  <!-- EVENT SCHEDULE -->
+  <div class="sched-banner">
+    <div class="sched-next-icon">⏱</div>
+    <div>
+      <div class="sched-next-text" id="schedNextText">Next: —</div>
+      <div class="sched-next-sub" id="schedNextSub">Loading schedule…</div>
+    </div>
+    <div class="sched-list" id="schedList"></div>
+  </div>
+
+  <!-- CAMERA FEEDS -->
+  <div>
+  <div class="eyebrow">Camera Feeds &mdash; click feed to upload video &middot; ⚙ to configure</div>
+  <div class="cam-strip" id="camStrip">
+    <!-- C1 -->
+    <div class="cam-card" id="card1">
+      <div class="cam-card-header">
+        <div class="cam-id-wrap"><span class="cam-id">C1</span><span class="cam-title">Bridge — Vehicle Inflow</span></div>
+        <div class="cam-header-right">
+          <span class="health-pill offline" id="health1"><span class="dot"></span><span class="htext">OFFLINE</span></span>
+          <button class="settings-btn" data-cam="1">⚙ Config</button>
+        </div>
+      </div>
+      <div class="cam-screen" data-cam="1">
+        <button class="zoom-btn" data-zoom="1" title="Zoom in">⤢</button>
+        <div class="cam-upload-hint" id="hint1"><div class="upload-icon">⬆</div><div class="upload-label">Upload video</div><div class="upload-sub">Bridge / road, overhead</div></div>
+        <video id="video1"></video><img class="frame" id="frame1"/>
+        <div class="cam-frozen-flag" id="frozen1">FEED FROZEN</div>
+        <div class="cam-overlay" id="overlay1">—</div>
+        <input type="file" id="file1" accept="video/*"/>
+      </div>
+      <div class="settings-panel" id="settings1"></div>
+      <div class="cam-tiles">
+        <div class="cam-tile in"><div class="cam-tile-head"><span class="cam-tile-lab">In</span></div><div class="cam-tile-val" id="c1-in">0</div></div>
+        <div class="cam-tile out"><div class="cam-tile-head"><span class="cam-tile-lab">Out</span></div><div class="cam-tile-val" id="c1-out">0</div></div>
+      </div>
+      <div class="cam-analysis">
+        <div class="cam-analysis-title">Vehicle mix</div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c1-cars">0</div><div class="cam-stat-lab">Cars</div></div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c1-2w">0</div><div class="cam-stat-lab">2-Wheeler</div></div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c1-buses">0</div><div class="cam-stat-lab">Buses</div></div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c1-trucks">0</div><div class="cam-stat-lab">Trucks</div></div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c1-rate">0</div><div class="cam-stat-lab">/min</div></div>
+      </div>
+      <div class="cam-conf-row"><span class="cam-conf-lab">Confidence</span><canvas class="cam-spark" id="spark1"></canvas><span class="cam-conf-val" id="conf1">—%</span></div>
+      <div class="plate-log" id="plates1"><div class="plate-empty">No plates logged</div></div>
+    </div>
+
+    <!-- C2 -->
+    <div class="cam-card" id="card2">
+      <div class="cam-card-header">
+        <div class="cam-id-wrap"><span class="cam-id">C2</span><span class="cam-title">Entry Gate — People In</span></div>
+        <div class="cam-header-right">
+          <span class="health-pill offline" id="health2"><span class="dot"></span><span class="htext">OFFLINE</span></span>
+          <button class="settings-btn" data-cam="2">⚙ Config</button>
+        </div>
+      </div>
+      <div class="cam-screen" data-cam="2">
+        <button class="zoom-btn" data-zoom="2" title="Zoom in">⤢</button>
+        <div class="cam-upload-hint" id="hint2"><div class="upload-icon">⬆</div><div class="upload-label">Upload video</div><div class="upload-sub">Gate-level, people entering</div></div>
+        <video id="video2"></video><img class="frame" id="frame2"/>
+        <div class="cam-frozen-flag" id="frozen2">FEED FROZEN</div>
+        <div class="cam-overlay" id="overlay2">—</div>
+        <input type="file" id="file2" accept="video/*"/>
+      </div>
+      <div class="settings-panel" id="settings2"></div>
+      <div class="cam-tiles">
+        <div class="cam-tile in"><div class="cam-tile-head"><span class="cam-tile-lab">People In</span></div><div class="cam-tile-val" id="c2-ppl-in">0</div></div>
+        <div class="cam-tile out"><div class="cam-tile-head"><span class="cam-tile-lab">People Out</span></div><div class="cam-tile-val" id="c2-ppl-out">0</div></div>
+      </div>
+      <div class="cam-analysis">
+        <div class="cam-analysis-title">Entry summary</div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c2-total">0</div><div class="cam-stat-lab">Total entries</div></div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c2-rate">0</div><div class="cam-stat-lab">/min</div></div>
+      </div>
+      <div class="cam-conf-row"><span class="cam-conf-lab">Confidence</span><canvas class="cam-spark" id="spark2"></canvas><span class="cam-conf-val" id="conf2">—%</span></div>
+    </div>
+
+    <!-- C3 -->
+    <div class="cam-card" id="card3">
+      <div class="cam-card-header">
+        <div class="cam-id-wrap"><span class="cam-id">C3</span><span class="cam-title">Event Ground — Crowd Analytics</span></div>
+        <div class="cam-header-right">
+          <span class="health-pill offline" id="health3"><span class="dot"></span><span class="htext">OFFLINE</span></span>
+          <button class="hm-btn" id="hmToggle">🔥 Heatmap</button>
+          <button class="settings-btn" data-cam="3">⚙ Config</button>
+        </div>
+      </div>
+      <div class="cam-screen" data-cam="3">
+        <button class="zoom-btn" data-zoom="3" title="Zoom in">⤢</button>
+        <div class="cam-upload-hint" id="hint3"><div class="upload-icon">⬆</div><div class="upload-label">Upload video</div><div class="upload-sub">Open crowd area, angled/overhead</div></div>
+        <video id="video3"></video><img class="frame" id="frame3"/>
+        <div class="cam-frozen-flag" id="frozen3">FEED FROZEN</div>
+        <div class="cam-overlay" id="overlay3">—</div>
+        <input type="file" id="file3" accept="video/*"/>
+      </div>
+      <div class="settings-panel" id="settings3"></div>
+      <div class="cam-analysis">
+        <div class="cam-analysis-title">Live zone metrics</div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c3-count">0</div><div class="cam-stat-lab">In zone</div></div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c3-density">0.00</div><div class="cam-stat-lab">ppl/m²</div></div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c3-vel">0.00</div><div class="cam-stat-lab">m/s</div></div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c3-los-val">—</div><div class="cam-stat-lab">LOS</div></div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c3-in-rate">0</div><div class="cam-stat-lab">in/min</div></div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c3-out-rate">0</div><div class="cam-stat-lab">out/min</div></div>
+      </div>
+      <div class="cam-conf-row"><span class="cam-conf-lab">Confidence</span><canvas class="cam-spark" id="spark3"></canvas><span class="cam-conf-val" id="conf3">—%</span></div>
+    </div>
+
+    <!-- C4 -->
+    <div class="cam-card" id="card4">
+      <div class="cam-card-header">
+        <div class="cam-id-wrap"><span class="cam-id">C4</span><span class="cam-title">Exit Gate — People Out</span></div>
+        <div class="cam-header-right">
+          <span class="health-pill offline" id="health4"><span class="dot"></span><span class="htext">OFFLINE</span></span>
+          <button class="settings-btn" data-cam="4">⚙ Config</button>
+        </div>
+      </div>
+      <div class="cam-screen" data-cam="4">
+        <button class="zoom-btn" data-zoom="4" title="Zoom in">⤢</button>
+        <div class="cam-upload-hint" id="hint4"><div class="upload-icon">⬆</div><div class="upload-label">Upload video</div><div class="upload-sub">People walking out through gate</div></div>
+        <video id="video4"></video><img class="frame" id="frame4"/>
+        <div class="cam-frozen-flag" id="frozen4">FEED FROZEN</div>
+        <div class="cam-overlay" id="overlay4">—</div>
+        <input type="file" id="file4" accept="video/*"/>
+      </div>
+      <div class="settings-panel" id="settings4"></div>
+      <div class="cam-tiles">
+        <div class="cam-tile out"><div class="cam-tile-head"><span class="cam-tile-lab">Exits</span></div><div class="cam-tile-val" id="c4-out">0</div></div>
+        <div class="cam-tile in"><div class="cam-tile-head"><span class="cam-tile-lab">Reentry</span></div><div class="cam-tile-val" id="c4-in">0</div></div>
+      </div>
+      <div class="cam-analysis">
+        <div class="cam-analysis-title">Exit summary</div>
+        <div class="cam-stat"><div class="cam-stat-val" id="c4-rate">0</div><div class="cam-stat-lab">/min</div></div>
+      </div>
+      <div class="cam-conf-row"><span class="cam-conf-lab">Confidence</span><canvas class="cam-spark" id="spark4"></canvas><span class="cam-conf-val" id="conf4">—%</span></div>
+    </div>
+  </div></div>
+
+  <!-- KPI ROW -->
+  <div>
+  <div class="eyebrow">Key Metrics</div>
+  <div class="kpi-row">
+    <div class="kpi"><div class="kpi-src">ⓘ C2−C4<div class="tip"><b>People Inside</b>C2 entries minus C4 exits — live estimate of current occupancy.</div></div>
+      <div class="kpi-label">People Inside</div><div class="kpi-value" id="kpi-inside" style="color:var(--g-blue-dark)">—</div><div class="kpi-unit">C2 in − C4 out</div></div>
+    <div class="kpi"><div class="kpi-src">ⓘ C3<div class="tip"><b>Crowd Risk</b>Fruin LOS A–F from live density.</div></div>
+      <div class="kpi-label">Crowd Risk</div><div class="kpi-value" id="kpi-risk" style="color:var(--g-green-dark)">—</div><div class="kpi-unit" id="kpi-risk-sub">awaiting feed</div></div>
+    <div class="kpi"><div class="kpi-src">ⓘ ALL<div class="tip"><b>Active Alerts</b>Unresolved alerts across all feeds.</div></div>
+      <div class="kpi-label">Active Alerts</div><div class="kpi-value" id="kpi-alerts" style="color:var(--g-red-dark)">—</div><div class="kpi-unit">unresolved</div></div>
+    <div class="kpi"><div class="kpi-src">ⓘ C1<div class="tip"><b>Vehicles In</b>C1 Bridge vehicle inflow.</div></div>
+      <div class="kpi-label">Vehicles In</div><div class="kpi-value" id="kpi-veh">—</div><div class="kpi-unit">C1 total</div></div>
+    <div class="kpi"><div class="kpi-src">ⓘ C3<div class="tip"><b>Density</b>Live crowd density in monitored zone, vs. today's session baseline.</div></div>
+      <div class="kpi-label">Density</div><div class="kpi-value" id="kpi-density" style="color:var(--g-yellow-dark)">—</div><div class="kpi-unit">people / m²</div>
+      <div class="kpi-baseline flat" id="kpi-density-baseline">vs baseline —</div></div>
+    <div class="kpi"><div class="kpi-src">ⓘ C3<div class="tip"><b>Avg Velocity</b>Mean speed of tracked people in zone.</div></div>
+      <div class="kpi-label">Avg Velocity</div><div class="kpi-value" id="kpi-vel" style="color:var(--g-green-dark)">—</div><div class="kpi-unit">m / s in zone</div></div>
+    <div class="kpi"><div class="kpi-src">ⓘ C3<div class="tip"><b>Stagnant</b>People not moved beyond threshold.</div></div>
+      <div class="kpi-label">Stagnant</div><div class="kpi-value" id="kpi-stag" style="color:var(--g-yellow-dark)">—</div><div class="kpi-unit">not moving &gt;5s</div></div>
+    <div class="kpi"><div class="kpi-src">ⓘ ALL<div class="tip"><b>AI Confidence</b>Average YOLO detection confidence across active feeds.</div></div>
+      <div class="kpi-label">AI Confidence</div><div class="kpi-value" id="kpi-conf" style="color:var(--g-green-dark)">—</div><div class="kpi-unit">% avg</div></div>
+    <div class="kpi"><div class="kpi-src">ⓘ C3<div class="tip"><b>Occupancy vs Baseline</b>Current in-zone count vs. the average for this point in the session.</div></div>
+      <div class="kpi-label">Occupancy Trend</div><div class="kpi-value" id="kpi-occtrend" style="color:var(--g-blue-dark)">—</div><div class="kpi-unit" id="kpi-occtrend-sub">vs session baseline</div></div>
+  </div></div>
+
+  <!-- LIVE SITE MAP -->
+  <div>
+  <div class="eyebrow">Live Site Map &middot; Ramkund, Nashik</div>
+  <div class="panel">
+    <div class="panel-hd"><div class="panel-sub">Real OpenStreetMap tiles &middot; markers colored by live health status</div></div>
+    <div id="site-map"></div>
+    <div class="map-legend">
+      <div class="map-legend-item"><span class="map-legend-dot" style="background:#34A853"></span>Live</div>
+      <div class="map-legend-item"><span class="map-legend-dot" style="background:#FBBC05"></span>Degraded</div>
+      <div class="map-legend-item"><span class="map-legend-dot" style="background:#EA4335"></span>Frozen</div>
+      <div class="map-legend-item"><span class="map-legend-dot" style="background:#80868B"></span>Offline</div>
+    </div>
+  </div></div>
+
+  <!-- PIPELINE -->
+  <div>
+  <div class="eyebrow">Operational Flow &mdash; C1 &rarr; C2 &rarr; C3 &rarr; C4</div>
+  <div class="pipeline-wrap">
+    <div class="pipeline">
+      <div class="pipe-node"><div class="pipe-circle" id="pn1"><div class="pipe-icon">🚗</div><div class="pipe-num" id="pn1-v">—</div></div><div class="pipe-label">C1 · Bridge</div><div class="pipe-sub">Vehicle Inflow</div></div>
+      <div class="pipe-arrow"><div class="pipe-line" id="pa1"></div><div class="pipe-eta">~8 min</div></div>
+      <div class="pipe-node"><div class="pipe-circle" id="pn2"><div class="pipe-icon">🚶</div><div class="pipe-num" id="pn2-v">—</div></div><div class="pipe-label">C2 · Entry Gate</div><div class="pipe-sub">People In</div></div>
+      <div class="pipe-arrow"><div class="pipe-line" id="pa2"></div><div class="pipe-foot">people only</div></div>
+      <div class="pipe-node"><div class="pipe-circle" id="pn3"><div class="pipe-icon">👥</div><div class="pipe-num" id="pn3-v">—</div></div><div class="pipe-label">C3 · Event Ground</div><div class="pipe-sub">Crowd Density</div></div>
+      <div class="pipe-arrow"><div class="pipe-line" id="pa3"></div><div class="pipe-foot">exit</div></div>
+      <div class="pipe-node"><div class="pipe-circle" id="pn4"><div class="pipe-icon">🚪</div><div class="pipe-num" id="pn4-v">—</div></div><div class="pipe-label">C4 · Exit Gate</div><div class="pipe-sub">People Out</div></div>
+    </div>
+    <div class="occ-row">
+      <div class="occ-label">Capacity Utilization</div>
+      <div class="occ-track"><div class="occ-fill" id="occ-fill" style="width:0%;background:var(--g-green)"></div></div>
+      <div class="occ-pct" id="occ-pct">—</div>
+    </div>
+  </div></div>
+
+  <!-- EARLY WARNING -->
+  <div>
+  <div class="eyebrow">Early Warning Signals &middot; C3</div>
+  <div class="warn-row">
+    <div class="warn-card"><div class="warn-label">Turbulence Index</div><div class="warn-val" id="w-turb">—</div><div class="warn-unit">% directional chaos</div><div class="warn-src">Camera 3 — Event Ground</div></div>
+    <div class="warn-card"><div class="warn-label">Threshold Breaches</div><div class="warn-val" id="w-breach">—</div><div class="warn-unit">since session start</div><div class="warn-src">Camera 3 — Event Ground</div></div>
+    <div class="warn-card"><div class="warn-label">Boundary Flow</div><div class="warn-val" id="w-conflict" style="color:var(--ink3)">—</div><div class="warn-unit">bidirectional congestion</div><div class="warn-src">Camera 3 — Event Ground</div></div>
+  </div></div>
+
+  <!-- METRICS ROW -->
+  <div class="metrics-row">
+    <div class="panel">
+      <div class="panel-hd">
+        <div class="panel-title">Crowd Flow Trend</div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--ink3)"><span style="display:inline-block;width:14px;height:2px;background:var(--g-blue)"></span>Density</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--ink3)"><span style="display:inline-block;width:14px;height:2px;background:var(--g-green)"></span>Entry</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--ink3)"><span style="display:inline-block;width:14px;height:2px;background:var(--g-red)"></span>Exit</span>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="trendChart" height="130"></canvas></div>
+      <div style="padding:0 14px 12px">
+        <div style="font-size:10px;color:var(--ink3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;font-weight:700">Breach Log · C3</div>
+        <div class="breach-log" id="breach-log"><div style="font-size:10px;color:var(--ink3);font-style:italic">No breaches yet</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-hd"><div class="panel-title">Spatial Grid</div><div class="panel-sub" id="grid-label">3 × 3 · ppl/cell · C3</div></div>
+      <div class="s-grid g3" id="spatial-grid"></div>
+      <div style="padding:0 12px 12px;display:flex;gap:10px">
+        <span style="font-size:9px;color:var(--g-green)">● Free A/B</span>
+        <span style="font-size:9px;color:var(--g-yellow-dark)">● Dense C/D</span>
+        <span style="font-size:9px;color:var(--g-red)">● Crush E/F</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-hd"><div class="panel-title">Incident Feed</div><span class="live-dot" style="background:var(--g-red)"></span></div>
+      <div class="incident-list" id="incident-list"><div style="font-size:10px;color:var(--ink3);padding:12px 0;font-style:italic">Upload a feed to begin</div></div>
+      <div class="alert-counts">
+        <div class="ac-item"><div class="ac-num" id="ac-c" style="color:var(--g-red-dark)">—</div><div class="ac-lab">Critical</div></div>
+        <div class="ac-item"><div class="ac-num" id="ac-h" style="color:var(--g-yellow-dark)">—</div><div class="ac-lab">High</div></div>
+        <div class="ac-item"><div class="ac-num" id="ac-r" style="color:var(--g-green-dark)">—</div><div class="ac-lab">Resolved</div></div>
+        <div class="ac-item"><div class="ac-num" id="ac-t" style="color:var(--ink)">—</div><div class="ac-lab">Total</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUDIT TRAIL -->
+  <div class="panel">
+    <div class="panel-hd">
+      <div><div class="panel-title">Session Audit Trail</div><div class="panel-sub">Every breach, acknowledgment, and resolution — timestamped &amp; attributable</div></div>
+      <button class="export-btn" id="exportAudit">⬇ Export CSV</button>
+    </div>
+    <div class="audit-list" id="audit-list"><div style="font-size:10px;color:var(--ink3);padding:10px 0;font-style:italic">No activity logged yet this session</div></div>
+  </div>
+
+  <!-- GATE FLOW MONITOR -->
+  <div class="panel">
+    <div class="panel-hd"><div><div class="panel-title">Gate Flow Monitor</div><div class="panel-sub">Entry vs. exit rate — C1 Bridge, C2 Entry, C4 Exit</div></div></div>
+    <table class="gate-table">
+      <thead><tr><th>Gate</th><th>Entry / hr</th><th>Exit / hr</th><th>Net Flow</th><th>Load</th><th>Status</th></tr></thead>
+      <tbody id="gate-table-body"></tbody>
+    </table>
+    <div class="chart-wrap"><canvas id="gateBarChart" height="120"></canvas></div>
+  </div>
+
+  <!-- VELOCITY + RADAR -->
+  <div class="twocol">
+    <div class="panel">
+      <div class="panel-hd"><div class="panel-title">Crowd Flow Velocity Monitor</div></div>
+      <div class="chart-wrap"><canvas id="velocityChart" height="140"></canvas></div>
+      <div class="note-banner" id="velAlert" style="margin:0 14px 14px;display:none">⚠ Speed below 0.5 m/min — crowd is effectively stationary under inbound pressure. Stampede/crush risk.</div>
+    </div>
+    <div class="panel">
+      <div class="panel-hd"><div class="panel-title">Zone Risk Radar</div><div class="panel-sub">C3 · five-axis, normalized 0–1</div></div>
+      <div class="chart-wrap" style="display:flex;justify-content:center"><canvas id="radarChart" width="260" height="220"></canvas></div>
+    </div>
+  </div>
+
+  <!-- RECOMMENDATIONS -->
+  <div class="panel">
+    <div class="panel-hd"><div><div class="panel-title">AI Crowd Intervention Recommendations</div><div class="panel-sub">Rules-based, triggered directly by live signals — not ML-generated</div></div></div>
+    <div class="rec-list" id="rec-list"></div>
+    <div class="hil-note">Human-in-loop: advisory only. An operator must approve and execute every action manually. P1 = act now · P2 = act soon · P3 = monitor.</div>
+  </div>
+
+  <!-- COMPOSITION + ENVIRONMENT -->
+  <div class="twocol">
+    <div class="panel">
+      <div class="panel-hd"><div><div class="panel-title">Crowd Composition Analysis</div><div class="panel-sub">Demographic mix — placeholder</div></div><span class="disclaimer-tag">not connected</span></div>
+      <div class="donut-wrap">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#E8EAED" stroke-width="18"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#34A853" stroke-width="18" stroke-dasharray="109.8 178.9" transform="rotate(-90 60 60)"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#4285F4" stroke-width="18" stroke-dasharray="98.3 190.4" stroke-dashoffset="-109.8" transform="rotate(-90 60 60)"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#FBBC05" stroke-width="18" stroke-dasharray="52.0 236.7" stroke-dashoffset="-208.1" transform="rotate(-90 60 60)"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#EA4335" stroke-width="18" stroke-dasharray="17.3 271.4" stroke-dashoffset="-260.1" transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="comp-legend">
+          <div class="comp-leg-item"><span class="comp-leg-dot" style="background:#34A853"></span><span class="comp-leg-label">Adult pilgrims</span><span class="comp-leg-val">38%</span></div>
+          <div class="comp-leg-item"><span class="comp-leg-dot" style="background:#4285F4"></span><span class="comp-leg-label">Families w/ children</span><span class="comp-leg-val">34%</span></div>
+          <div class="comp-leg-item"><span class="comp-leg-dot" style="background:#FBBC05"></span><span class="comp-leg-label">Senior citizens (60+)</span><span class="comp-leg-val">22%</span></div>
+          <div class="comp-leg-item"><span class="comp-leg-dot" style="background:#EA4335"></span><span class="comp-leg-label">Differently abled</span><span class="comp-leg-val">6%</span></div>
+        </div>
+      </div>
+      <div class="note-banner" style="margin:0 14px 14px">Demo values — no demographic classifier is connected. Wire a person-attribute model on C2/C3 to make this live.</div>
+    </div>
+    <div class="panel">
+      <div class="panel-hd"><div><div class="panel-title">Environmental Conditions</div><div class="panel-sub">Simulation / sensor inputs</div></div></div>
+      <div class="env-row" style="padding:14px">
+        <div class="env-card"><div class="env-icon">🌡</div><div class="env-val">31.4°C</div><div class="env-lab">Temperature</div><div class="env-status disclaimer-tag">demo value</div></div>
+        <div class="env-card"><div class="env-icon">💧</div><div class="env-val">58%</div><div class="env-lab">Humidity</div><div class="env-status disclaimer-tag">demo value</div></div>
+        <div class="env-card"><div class="env-icon">💨</div><div class="env-val">9 km/h</div><div class="env-lab">Wind Speed</div><div class="env-status disclaimer-tag">demo value</div></div>
+        <div class="env-card"><div class="env-icon">🌧</div><div class="env-val">5%</div><div class="env-lab">Rain Forecast</div><div class="env-status disclaimer-tag">demo value</div></div>
+      </div>
+      <div class="note-banner" style="margin:0 14px 14px">No weather/IoT sensor connected — placeholder demo data, not live readings.</div>
+    </div>
+  </div>
+
+  <!-- PREDICTED VS ACTUAL + CAMERA COMPARISON -->
+  <div class="twocol">
+    <div class="panel">
+      <div class="panel-hd">
+        <div><div class="panel-title">Crowd Flow — Actual vs Projected (Today)</div><div class="panel-sub">Actual = measured C3 in-zone count · Projected = short-horizon trend extrapolation</div></div>
+        <span class="live-badge" style="font-size:10px"><span class="live-dot"></span>LIVE</span>
+      </div>
+      <div class="chart-wrap"><canvas id="predChart" height="150"></canvas></div>
+      <div class="pred-stats">
+        <div class="pred-stat"><div class="pred-stat-val" id="pred-current">—</div><div class="pred-stat-lab">Current</div></div>
+        <div class="pred-stat"><div class="pred-stat-val" id="pred-peak" style="color:var(--g-red-dark)">—</div><div class="pred-stat-lab">Peak Est.</div></div>
+        <div class="pred-stat"><div class="pred-stat-val" id="pred-peak-time" style="color:var(--g-yellow-dark)">—</div><div class="pred-stat-lab">Peak Time</div></div>
+        <div class="pred-stat"><div class="pred-stat-val" id="pred-risk" style="color:var(--g-red-dark)">—</div><div class="pred-stat-lab">Peak Risk</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hd"><div><div class="panel-title">Camera Load Comparison</div><div class="panel-sub">Each feed normalized to its own realistic scale</div></div></div>
+      <div class="chart-wrap"><canvas id="camCompareChart" height="140"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ZONE STATUS -->
+  <div class="panel">
+    <div class="panel-hd"><div class="panel-title">Zone Status · All Cameras</div></div>
+    <div class="zone-status-list" id="zone-status-list">
+      <div class="zone-status-item">
+        <div class="zone-status-head"><span>Main Road · C1</span><span class="pill normal" id="zs1-pill">NORMAL</span></div>
+        <div class="zone-status-bar"><div class="zone-status-fill" id="zs1-fill" style="width:0%;background:var(--g-green)"></div></div>
+        <div class="zone-status-meta"><span id="zs1-count">— vehicles</span><span id="zs1-rate">— /min</span></div>
+      </div>
+      <div class="zone-status-item">
+        <div class="zone-status-head"><span>Entry Gate · C2</span><span class="pill normal" id="zs2-pill">NORMAL</span></div>
+        <div class="zone-status-bar"><div class="zone-status-fill" id="zs2-fill" style="width:0%;background:var(--g-green)"></div></div>
+        <div class="zone-status-meta"><span id="zs2-count">— people</span><span id="zs2-rate">— /min</span></div>
+      </div>
+      <div class="zone-status-item">
+        <div class="zone-status-head"><span>Ghat / Event Ground · C3</span><span class="pill normal" id="zs-pill">NORMAL</span></div>
+        <div class="zone-status-bar"><div class="zone-status-fill" id="zs-fill" style="width:0%;background:var(--g-green)"></div></div>
+        <div class="zone-status-meta"><span id="zs-count">— people</span><span id="zs-density">— ppl/m²</span></div>
+      </div>
+      <div class="zone-status-item">
+        <div class="zone-status-head"><span>Exit Gate · C4</span><span class="pill normal" id="zs4-pill">NORMAL</span></div>
+        <div class="zone-status-bar"><div class="zone-status-fill" id="zs4-fill" style="width:0%;background:var(--g-green)"></div></div>
+        <div class="zone-status-meta"><span id="zs4-count">— out</span><span id="zs4-rate">— /min</span></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<!-- ZOOM LIGHTBOX -->
+<div class="zoom-mask" id="zoomMask">
+  <div class="zoom-box">
+    <div class="zoom-box-head">
+      <div><span class="zoom-box-title" id="zoomTitle">Camera</span><span class="zoom-box-sub" id="zoomSub"></span></div>
+      <button class="zoom-close" id="zoomClose">✕</button>
+    </div>
+    <div class="zoom-screen" id="zoomScreen">
+      <video id="zoomVideo" muted loop playsinline></video>
+      <img id="zoomImg"/>
+      <div class="zoom-empty" id="zoomEmpty">No feed uploaded for this camera yet</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+/* =========================================================
+   GOOGLE COLOR TOKENS (JS mirror of CSS vars)
+   ========================================================= */
+var GC = { blue:'#4285F4', blueDark:'#1A73E8', red:'#EA4335', redDark:'#C5221F',
+           yellow:'#FBBC05', yellowDark:'#E37400', green:'#34A853', greenDark:'#188038',
+           ink:'#202124', ink2:'#5F6368', ink3:'#80868B', line:'#DADCE0', line2:'#E8EAED' };
+
+function set(id,val){ var el=document.getElementById(id); if(el) el.textContent=val; }
+function col(id,c){ var el=document.getElementById(id); if(el) el.style.color=c; }
+function statusFromLoad(l){ return l>=85?'critical':l>=60?'high':l>=35?'moderate':'normal'; }
+function colorFromStatus(s){ return s==='critical'?GC.red:s==='high'?GC.yellowDark:s==='moderate'?GC.yellowDark:GC.green; }
+function fmtSigned(n){ return (n>=0?'+':'')+n; }
+function pad2(n){ return n<10?'0'+n:''+n; }
+
+/* =========================================================
+   OPERATOR — static tag only, no login flow
+   ========================================================= */
+var OP = { name:'Sandeep Deshmukh', shift:'Shift 2 (14:00–22:00)' };
+
+/* =========================================================
+   CLOCK
+   ========================================================= */
+function tickClock(){
+  var d = new Date();
+  set('clock', pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds()));
+}
+setInterval(tickClock,1000); tickClock();
+
+/* =========================================================
+   EVENT SCHEDULE OVERLAY
+   ========================================================= */
+var SCHEDULE = [
+  {label:'Morning Aarti', h:6, m:0},
+  {label:'Midday Snan window opens', h:11, m:0},
+  {label:'Evening Aarti', h:18, m:0},
+  {label:'Procession — Akhada', h:19, m:30},
+  {label:'Night Snan window', h:22, m:0}
+];
+function renderSchedule(){
+  var now = new Date();
+  var nowMin = now.getHours()*60+now.getMinutes();
+  var next=null, minDiff=99999;
+  var chipsHtml='';
+  SCHEDULE.forEach(function(ev){
+    var evMin = ev.h*60+ev.m;
+    var diff = evMin-nowMin;
+    var isPast = diff < -10;
+    var label = pad2(ev.h)+':'+pad2(ev.m);
+    if(diff>=0 && diff<minDiff){ minDiff=diff; next=ev; }
+    chipsHtml += '<span class="sched-chip'+(isPast?' past':'')+'">'+label+' '+ev.label+'</span>';
+  });
+  document.getElementById('schedList').innerHTML = chipsHtml;
+  if(next){
+    set('schedNextText','Next: '+next.label+' in '+minDiff+' min');
+    set('schedNextSub','Scheduled '+pad2(next.h)+':'+pad2(next.m)+' — anticipate inflow surge beforehand');
+  } else {
+    set('schedNextText','No more scheduled events today');
+    set('schedNextSub','Resume tomorrow at '+pad2(SCHEDULE[0].h)+':'+pad2(SCHEDULE[0].m));
+  }
+  return next ? minDiff : 999;
+}
+setInterval(renderSchedule, 15000);
+
+/* =========================================================
+   SESSION BASELINE (rolling average of first ~3 min, then ongoing avg)
+   ========================================================= */
+var baseline = { density:[], readyAt: Date.now()+3*60*1000, avgDensity:null, occHistoryByMinute:{} };
+function updateBaseline(density, elapsedSec){
+  if(Date.now() < baseline.readyAt){
+    baseline.density.push(density);
+  } else if(baseline.avgDensity===null){
+    baseline.avgDensity = baseline.density.length ? baseline.density.reduce(function(a,b){return a+b},0)/baseline.density.length : density;
+  }
+  var minuteBucket = Math.floor(elapsedSec/60);
+  if(!baseline.occHistoryByMinute[minuteBucket]) baseline.occHistoryByMinute[minuteBucket]=[];
+  baseline.occHistoryByMinute[minuteBucket].push(density);
+}
+function baselineCompare(density, elapsedSec){
+  if(baseline.avgDensity===null || baseline.avgDensity===0) return {pct:0,label:'building baseline…',cls:'flat'};
+  var pct = Math.round(((density-baseline.avgDensity)/baseline.avgDensity)*100);
+  var minuteBucket = Math.floor(elapsedSec/60);
+  var histArr = baseline.occHistoryByMinute[minuteBucket]||[];
+  var histAvg = histArr.length ? histArr.reduce(function(a,b){return a+b},0)/histArr.length : baseline.avgDensity;
+  return {
+    pct: pct,
+    label: (pct>=0?'+':'')+pct+'% vs session avg',
+    cls: pct>8?'up':pct<-8?'down':'flat',
+    histAvg: histAvg
+  };
+}
+
+/* =========================================================
+   CAMERA HEALTH STATE
+   ========================================================= */
+var camHealth = {1:'offline',2:'offline',3:'offline',4:'offline'};
+var lastFrameTime = {1:0,2:0,3:0,4:0};
+var confHistory = {1:[],2:[],3:[],4:[]};
+var FROZEN_AFTER_MS = 6000;
+var DEGRADED_CONF_FLOOR = 35;
+
+function updateCameraHealth(cid, active, confPct){
+  if(!active){ camHealth[cid]='offline'; return; }
+  var now = Date.now();
+  lastFrameTime[cid] = now;
+  confHistory[cid].push(confPct);
+  if(confHistory[cid].length>30) confHistory[cid].shift();
+  var avgConf = confHistory[cid].reduce(function(a,b){return a+b},0)/Math.max(1,confHistory[cid].length);
+  camHealth[cid] = avgConf < DEGRADED_CONF_FLOOR ? 'degraded' : 'live';
+}
+function checkFrozen(){
+  [1,2,3,4].forEach(function(cid){
+    if(camHealth[cid]==='offline') return;
+    if(Date.now()-lastFrameTime[cid] > FROZEN_AFTER_MS){ camHealth[cid]='frozen'; }
+    renderHealthPill(cid);
+  });
+}
+setInterval(checkFrozen, 1000);
+function renderHealthPill(cid){
+  var el = document.getElementById('health'+cid);
+  if(!el) return;
+  var h = camHealth[cid];
+  el.className = 'health-pill '+h;
+  el.querySelector('.htext').textContent = h.toUpperCase();
+  var frozenFlag = document.getElementById('frozen'+cid);
+  if(frozenFlag) frozenFlag.classList.toggle('visible', h==='frozen');
+}
+function drawSpark(cid){
+  var c = document.getElementById('spark'+cid);
+  if(!c) return;
+  var ctx = c.getContext('2d');
+  var dpr = window.devicePixelRatio||1;
+  var W = c.parentElement.clientWidth - 80, H = 24;
+  c.width=W*dpr; c.height=H*dpr; c.style.width=W+'px'; c.style.height=H+'px'; ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,H);
+  var hist = confHistory[cid];
+  if(hist.length<2) return;
+  var mx=100, mn=0;
+  ctx.beginPath();
+  hist.forEach(function(v,i){
+    var x = (i/(hist.length-1))*W;
+    var y = H - ((v-mn)/(mx-mn))*H;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  var last = hist[hist.length-1];
+  ctx.strokeStyle = last<DEGRADED_CONF_FLOOR ? GC.yellowDark : GC.green;
+  ctx.lineWidth=1.6; ctx.stroke();
+}
+
+/* =========================================================
+   AUDIT TRAIL
+   ========================================================= */
+var auditLog = [];
+function logAudit(actor, detail){
+  var ts = new Date();
+  auditLog.unshift({ts: pad2(ts.getHours())+':'+pad2(ts.getMinutes())+':'+pad2(ts.getSeconds()), actor:actor, detail:detail});
+  if(auditLog.length>200) auditLog.pop();
+  renderAudit();
+}
+function renderAudit(){
+  var el = document.getElementById('audit-list');
+  if(!auditLog.length){ el.innerHTML='<div style="font-size:10px;color:var(--ink3);padding:10px 0;font-style:italic">No activity logged yet this session</div>'; return; }
+  el.innerHTML = auditLog.map(function(a){
+    return '<div class="audit-row"><span class="audit-t">'+a.ts+'</span><span class="audit-actor">'+a.actor+'</span><span class="audit-detail">'+a.detail+'</span></div>';
+  }).join('');
+}
+document.getElementById('exportAudit').onclick = function(){
+  var rows = ['Time,Actor,Detail'].concat(auditLog.map(function(a){return a.ts+',"'+a.actor+'","'+a.detail.replace(/"/g,'')+'"';}));
+  var blob = new Blob([rows.join('\n')], {type:'text/csv'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a'); a.href=url; a.download='audit_log_'+Date.now()+'.csv'; a.click();
+  URL.revokeObjectURL(url);
+};
+
+/* =========================================================
+   INCIDENT FEED — ACK / RESOLVE / ESCALATION
+   ========================================================= */
+var incidents = []; // {id, severity, msg, meta, status, createdAt, ackBy, ackAt, resolvedBy, resolvedAt, note, escalated}
+var incidentSeq = 1;
+var ESCALATE_AFTER_MS = 60000;
+
+function raiseIncident(severity, msg, meta){
+  // de-dup: don't spam identical open incidents
+  var dup = incidents.find(function(i){ return i.msg===msg && i.status!=='resolved'; });
+  if(dup) return;
+  var inc = {id:incidentSeq++, severity:severity, msg:msg, meta:meta||'', status:'new', createdAt:Date.now(), escalated:false};
+  incidents.unshift(inc);
+  if(incidents.length>40) incidents.pop();
+  logAudit('SYSTEM', '['+severity.toUpperCase()+'] '+msg);
+  renderIncidents();
+}
+function ackIncident(id){
+  var inc = incidents.find(function(i){return i.id===id;});
+  if(!inc) return;
+  inc.status='acknowledged'; inc.ackBy=OP.name||'Operator'; inc.ackAt=Date.now(); inc.escalated=false;
+  logAudit(inc.ackBy, 'Acknowledged: '+inc.msg);
+  renderIncidents();
+}
+function resolveIncident(id){
+  var inc = incidents.find(function(i){return i.id===id;});
+  if(!inc) return;
+  var note = prompt('Resolution note for: "'+inc.msg+'"', 'Visually confirmed, situation normal.');
+  if(note===null) return;
+  inc.status='resolved'; inc.resolvedBy=OP.name||'Operator'; inc.resolvedAt=Date.now(); inc.note=note;
+  logAudit(inc.resolvedBy, 'Resolved: '+inc.msg+' — "'+note+'"');
+  renderIncidents();
+}
+function checkEscalations(){
+  var changed=false;
+  incidents.forEach(function(inc){
+    if(inc.status==='new' && (inc.severity==='critical'||inc.severity==='high') && Date.now()-inc.createdAt>ESCALATE_AFTER_MS && !inc.escalated){
+      inc.escalated=true; changed=true;
+      logAudit('SYSTEM', 'ESCALATED — unacknowledged for 60s: '+inc.msg);
+    }
+  });
+  if(changed) renderIncidents();
+}
+setInterval(checkEscalations, 5000);
+
+function timeAgo(ts){
+  var s = Math.floor((Date.now()-ts)/1000);
+  if(s<60) return s+'s ago';
+  return Math.floor(s/60)+'m ago';
+}
+function renderIncidents(){
+  var el = document.getElementById('incident-list');
+  if(!incidents.length){ el.innerHTML='<div style="font-size:10px;color:var(--ink3);padding:12px 0;font-style:italic">Upload a feed to begin</div>'; }
+  else{
+    el.innerHTML = incidents.map(function(inc){
+      var cls='incident '+inc.severity+(inc.escalated?' escalated':'')+(inc.status==='acknowledged'?' acknowledged':'')+(inc.status==='resolved'?' resolved':'');
+      var stamp = inc.status==='resolved' ? ('Resolved by '+inc.resolvedBy+' · '+inc.note)
+                : inc.status==='acknowledged' ? ('Acknowledged by '+inc.ackBy+' · '+timeAgo(inc.ackAt))
+                : (inc.escalated?'ESCALATED · ':'')+'Raised '+timeAgo(inc.createdAt);
+      var actions = inc.status==='resolved' ? ''
+        : '<div class="inc-actions">'+
+            '<button class="inc-btn ack" onclick="ackIncident('+inc.id+')" '+(inc.status==='acknowledged'?'disabled':'')+'>Acknowledge</button>'+
+            '<button class="inc-btn resolve" onclick="resolveIncident('+inc.id+')">Resolve</button>'+
+          '</div>';
+      return '<div class="'+cls+'"><div class="inc-top"><div class="inc-msg">'+inc.msg+'</div><span class="inc-badge '+inc.severity+'">'+inc.severity+'</span></div>'+
+        '<div class="inc-meta">'+inc.meta+'</div>'+actions+'<div class="inc-stamp">'+stamp+'</div></div>';
+    }).join('');
+  }
+  var critical = incidents.filter(function(i){return i.severity==='critical'&&i.status!=='resolved';}).length;
+  var high = incidents.filter(function(i){return i.severity==='high'&&i.status!=='resolved';}).length;
+  var resolved = incidents.filter(function(i){return i.status==='resolved';}).length;
+  set('ac-c',critical); set('ac-h',high); set('ac-r',resolved); set('ac-t',incidents.length);
+  set('kpi-alerts', critical+high+incidents.filter(function(i){return i.severity==='med'&&i.status!=='resolved';}).length);
+  col('kpi-alerts', critical>0?GC.redDark:high>0?GC.yellowDark:GC.greenDark);
+  updateStatusBanner(critical, high);
+}
+function updateStatusBanner(critical,high){
+  var banner = document.getElementById('statusBanner');
+  banner.className='status-banner'+(critical>0?' red':high>0?' amber':'');
+  set('sbText', critical>0?'SITE STATUS: CRITICAL':high>0?'SITE STATUS: ELEVATED':'SITE STATUS: NORMAL');
+  set('sbSub', critical>0?'One or more zones require immediate attention':high>0?'Monitor closely — conditions trending up':'All zones within safe operating range');
+}
+
+/* =========================================================
+   SETTINGS PANEL — persistent per-camera state, full control set
+   (Detection Tuning, ByteTrack, Zone Boundary, Heatmap, Mass-
+   Gathering Calibration, functional Presets) — matches the
+   original README's documented config surface.
+   ========================================================= */
+var DEFAULT_PARAMS = {
+  confidence_threshold:0.40, nms_iou:0.45, imgsz:640, use_tta:false,
+  track_buffer:30, match_thresh:0.80, track_low_thresh:0.10,
+  heatmap_decay:0.92, heatmap_radius:35, heatmap_colormap:'JET',
+  monitored_area_m2:100, max_safe_capacity:250, pixels_per_meter:50,
+  critical_density_threshold:4.0, stagnation_time_threshold:5, grid_layout:'3 x 3',
+  zone_left_pct:8, zone_top_pct:8, zone_right_pct:92, zone_bottom_pct:92
+};
+/* C1/C2/C4 don't use a zone box at all — the backend only ever reads
+   zone_*_pct for C3. They use a single tripwire LINE instead, and its
+   orientation differs per camera (config.TRIPWIRE_ORIENTATION). */
+var CAM_TRIPWIRE_ORIENTATION = {1:'horizontal', 2:'vertical', 4:'horizontal'};
+var camParams = {1:Object.assign({},DEFAULT_PARAMS),2:Object.assign({},DEFAULT_PARAMS),3:Object.assign({},DEFAULT_PARAMS),4:Object.assign({},DEFAULT_PARAMS)};
+camParams[1].tripwire_pos_pct = 55; // horizontal — matches config.TRIPWIRE_Y_FRACTION default
+camParams[2].tripwire_pos_pct = 50; // vertical — matches config.TRIPWIRE_X_FRACTION default
+camParams[4].tripwire_pos_pct = 55; // horizontal
+var activePreset = {1:'Angled / Oblique',2:'Angled / Oblique',3:'Angled / Oblique',4:'Angled / Oblique'};
+var PRESETS = {
+  'Angled / Oblique': {confidence_threshold:0.40, imgsz:640, nms_iou:0.45, use_tta:false, track_buffer:30, match_thresh:0.80, track_low_thresh:0.10},
+  'Top-Down':         {confidence_threshold:0.25, imgsz:1280, nms_iou:0.45, use_tta:true,  track_buffer:60, match_thresh:0.70, track_low_thresh:0.05}
+};
+
+function rangeRow(camN,key,label,min,max,step,decimals){
+  var v = camParams[camN][key];
+  var shown = decimals!=null ? Number(v).toFixed(decimals) : v;
+  return '<div class="ctrl-row"><label class="ctrl-label">'+label+' <span>'+shown+'</span></label>'+
+    '<input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'" data-param="'+key+'" data-decimals="'+(decimals!=null?decimals:'')+'"></div>';
+}
+function selectRow(camN,key,label,options){
+  var v = camParams[camN][key];
+  var opts = options.map(function(o){return '<option'+(String(o)===String(v)?' selected':'')+'>'+o+'</option>';}).join('');
+  return '<div class="ctrl-row"><label class="ctrl-label">'+label+'</label><select data-param="'+key+'">'+opts+'</select></div>';
+}
+function toggleRow(camN,key,label){
+  var v = !!camParams[camN][key];
+  return '<div class="ctrl-row"><label class="ctrl-label">'+label+'</label>'+
+    '<button type="button" class="preset-btn'+(v?' active':'')+'" data-param="'+key+'" data-bool="1">'+(v?'On':'Off')+'</button></div>';
+}
+
+function settingsHtml(camN){
+  var isC3 = camN==3 || camN=='3';
+  var html = '<div class="ctrl-section"><div class="ctrl-section-title">Camera Angle Presets</div><div class="preset-row">'+
+    Object.keys(PRESETS).map(function(name){
+      return '<button class="preset-btn'+(activePreset[camN]===name?' active':'')+'" data-preset="'+name+'">'+name+'</button>';
+    }).join('')+'</div>'+
+    '<div class="ctrl-hint">Fills the 7 detection/tracking params below at once. Every slider stays manually tunable after.</div></div>';
+
+  html += '<div class="ctrl-section"><div class="ctrl-section-title">Detection Tuning</div><div class="ctrl-grid">'+
+    rangeRow(camN,'confidence_threshold','Confidence',0.1,0.9,0.05,2)+
+    rangeRow(camN,'nms_iou','NMS IoU',0.2,0.8,0.05,2)+
+    selectRow(camN,'imgsz','Resolution (imgsz)',[480,640,800,960,1280,1536])+
+    toggleRow(camN,'use_tta','Test-Time Augmentation')+
+    '</div></div>';
+
+  html += '<div class="ctrl-section"><div class="ctrl-section-title">ByteTrack</div><div class="ctrl-grid">'+
+    rangeRow(camN,'track_buffer','Buffer (frames)',10,90,5,0)+
+    rangeRow(camN,'match_thresh','Match Threshold',0.5,0.95,0.05,2)+
+    rangeRow(camN,'track_low_thresh','Low-Conf Threshold',0.02,0.30,0.01,2)+
+    '</div></div>';
+
+  if(isC3){
+    html += '<div class="ctrl-section"><div class="ctrl-section-title">Zone Boundary (% of frame)</div><div class="ctrl-grid">'+
+      rangeRow(camN,'zone_left_pct','Left',0,50,1,0)+
+      rangeRow(camN,'zone_top_pct','Top',0,50,1,0)+
+      rangeRow(camN,'zone_right_pct','Right',50,100,1,0)+
+      rangeRow(camN,'zone_bottom_pct','Bottom',50,100,1,0)+
+      '</div></div>';
+  } else {
+    var orient = CAM_TRIPWIRE_ORIENTATION[camN] || 'horizontal';
+    var posLabel = orient==='vertical' ? 'Line Position (% across frame)' : 'Line Position (% down frame)';
+    var posHint = orient==='vertical'
+      ? 'Vertical line — people/vehicles crossing left&rarr;right count as "in", right&rarr;left as "out".'
+      : 'Horizontal line — people/vehicles crossing top&rarr;bottom count as "in", bottom&rarr;top as "out".';
+    html += '<div class="ctrl-section"><div class="ctrl-section-title">Tripwire Line ('+orient+')</div><div class="ctrl-grid">'+
+      rangeRow(camN,'tripwire_pos_pct',posLabel,5,95,1,0)+
+      '</div><div class="ctrl-hint">'+posHint+'</div></div>';
+  }
+
+  if(isC3){
+    html += '<div class="ctrl-section"><div class="ctrl-section-title">Heatmap</div><div class="ctrl-grid">'+
+      rangeRow(camN,'heatmap_decay','Decay Rate',0.70,0.99,0.01,2)+
+      rangeRow(camN,'heatmap_radius','Point Radius (px)',10,60,1,0)+
+      selectRow(camN,'heatmap_colormap','Colormap',['JET','HOT','INFERNO','TURBO'])+
+      '</div></div>';
+
+    html += '<div class="ctrl-section"><div class="ctrl-section-title">Mass-Gathering Calibration</div><div class="ctrl-grid">'+
+      rangeRow(camN,'monitored_area_m2','Zone Area (m\u00b2)',20,500,10,0)+
+      rangeRow(camN,'max_safe_capacity','Max Safe Capacity',20,1000,10,0)+
+      rangeRow(camN,'pixels_per_meter','Scale (px/meter)',10,150,5,0)+
+      rangeRow(camN,'critical_density_threshold','Critical Density',1,8,0.5,1)+
+      rangeRow(camN,'stagnation_time_threshold','Stagnation Threshold (s)',2,30,1,0)+
+      selectRow(camN,'grid_layout','Grid Layout',['2 x 2','3 x 3','4 x 4'])+
+      '</div></div>';
+  }
+  return html;
+}
+
+function bindSettingsControls(camN, panel){
+  panel.querySelectorAll('[data-param]:not([data-bool])').forEach(function(ctrl){
+    ctrl.addEventListener('input', function(){
+      var key = ctrl.dataset.param;
+      var raw = ctrl.value;
+      var val = ctrl.tagName==='SELECT' ? (isNaN(raw) ? raw : parseFloat(raw)) : parseFloat(raw);
+      camParams[camN][key] = val;
+      var dec = ctrl.dataset.decimals;
+      var labelSpan = ctrl.closest('.ctrl-row') ? ctrl.closest('.ctrl-row').querySelector('.ctrl-label span') : null;
+      if(labelSpan) labelSpan.textContent = (ctrl.tagName!=='SELECT' && dec!=='') ? Number(val).toFixed(dec) : val;
+      onParamChanged(camN, key, val);
+      sendParams(camN, mapParamForBackend(key, val));
+    });
+  });
+  panel.querySelectorAll('[data-bool]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.dataset.param;
+      var val = !camParams[camN][key];
+      camParams[camN][key] = val;
+      btn.classList.toggle('active', val);
+      btn.textContent = val ? 'On' : 'Off';
+      sendParams(camN, mapParamForBackend(key, val));
+    });
+  });
+  panel.querySelectorAll('[data-preset]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var name = btn.dataset.preset;
+      Object.assign(camParams[camN], PRESETS[name]);
+      activePreset[camN] = name;
+      panel.innerHTML = settingsHtml(camN);
+      bindSettingsControls(camN, panel);
+      sendParams(camN, PRESETS[name]);
+    });
+  });
+}
+/* Some calibration values also drive client-side calculations
+   (radar/recommendations use a single global critDensity & maxCap),
+   so keep those in sync when C3's calibration sliders change. */
+function onParamChanged(camN, key, val){
+  if((camN==3||camN=='3') && key==='critical_density_threshold') critDensity = val;
+  if((camN==3||camN=='3') && key==='max_safe_capacity') maxCap = val;
+}
+/* zone_layout select sends "3 x 3" text — backend/grid code expects rows/cols ints */
+var GRID_MAP = {'2 x 2':[2,2],'3 x 3':[3,3],'4 x 4':[4,4]};
+function mapParamForBackend(key, val){
+  if(key==='grid_layout'){
+    var rc = GRID_MAP[val]||[3,3];
+    return {grid_rows:rc[0], grid_cols:rc[1]};
+  }
+  var o={}; o[key]=val; return o;
+}
+
+document.querySelectorAll('.settings-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var camN = btn.dataset.cam;
+    var panel = document.getElementById('settings'+camN);
+    var opening = !panel.classList.contains('open');
+    if(opening){
+      panel.innerHTML = settingsHtml(camN);
+      bindSettingsControls(camN, panel);
+    }
+    panel.classList.toggle('open');
+    btn.classList.toggle('open');
+  });
+});
+document.querySelectorAll('.cam-screen').forEach(function(screen){
+  screen.addEventListener('click', function(e){
+    if(e.target.tagName==='INPUT') return;
+    if(e.target.closest('.zoom-btn')) return;
+    var camN = screen.dataset.cam;
+    document.getElementById('file'+camN).click();
+  });
+});
+document.getElementById('hmToggle').onclick = function(){ this.classList.toggle('active'); };
+
+/* =========================================================
+   ZOOM LIGHTBOX — enlarged view of any of the 4 feeds
+   ========================================================= */
+var ZOOM_LABELS = {1:'C1 — Bridge',2:'C2 — Entry Gate',3:'C3 — Event Ground',4:'C4 — Exit Gate'};
+function openZoom(camN){
+  var srcVideo = document.getElementById('video'+camN);
+  var srcImg = document.getElementById('frame'+camN);
+  var zVideo = document.getElementById('zoomVideo');
+  var zImg = document.getElementById('zoomImg');
+  var zEmpty = document.getElementById('zoomEmpty');
+  zVideo.classList.remove('loaded'); zImg.classList.remove('loaded'); zEmpty.style.display='none';
+  zVideo.pause(); zVideo.removeAttribute('src');
+
+  if(srcVideo && srcVideo.classList.contains('loaded') && srcVideo.src){
+    zVideo.src = srcVideo.src; zVideo.currentTime = srcVideo.currentTime||0;
+    zVideo.classList.add('loaded'); zVideo.play();
+  } else if(srcImg && srcImg.classList.contains('loaded') && srcImg.src){
+    zImg.src = srcImg.src; zImg.classList.add('loaded');
+  } else {
+    zEmpty.style.display='block';
+  }
+  set('zoomTitle', ZOOM_LABELS[camN]);
+  set('zoomSub', '  ·  health: '+(camHealth[camN]||'offline').toUpperCase());
+  document.getElementById('zoomMask').classList.add('open');
+}
+function closeZoom(){
+  document.getElementById('zoomMask').classList.remove('open');
+  var zVideo = document.getElementById('zoomVideo');
+  zVideo.pause();
+}
+document.querySelectorAll('.zoom-btn').forEach(function(btn){
+  btn.addEventListener('click', function(e){
+    e.stopPropagation();
+    openZoom(btn.dataset.zoom);
+  });
+});
+document.getElementById('zoomClose').onclick = closeZoom;
+document.getElementById('zoomMask').addEventListener('click', function(e){
+  if(e.target.id==='zoomMask') closeZoom();
+});
+document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeZoom(); });
+
+/* =========================================================
+   GATE FLOW TABLE + BAR
+   ========================================================= */
+function renderGateFlow(rows){
+  var body=document.getElementById('gate-table-body');
+  if(!rows.length) return;
+  body.innerHTML=rows.map(function(r){
+    var net=r.entry-r.exit;
+    var load=Math.min(100,Math.round((Math.max(r.entry,r.exit)/Math.max(1,r.cap))*100));
+    var loadColor=load>=85?GC.red:load>=60?GC.yellowDark:GC.green;
+    var pillClass=statusFromLoad(load);
+    return '<tr><td class="gate-name">'+r.name+'</td><td>'+r.entry+'</td><td>'+r.exit+'</td>'+
+      '<td class="gate-net" style="color:'+(net>=0?GC.red:GC.green)+'">'+(net>=0?'↑':'↓')+' '+fmtSigned(net)+'</td>'+
+      '<td><span class="gate-load-track"><span class="gate-load-fill" style="width:'+load+'%;background:'+loadColor+'"></span></span>'+load+'%</td>'+
+      '<td><span class="pill '+pillClass+'">'+pillClass.toUpperCase()+'</span></td></tr>';
+  }).join('');
+  drawGateBar(rows);
+}
+var gbc,gbx;
+function drawGateBar(rows){
+  gbc = document.getElementById('gateBarChart'); gbx = gbc.getContext('2d');
+  var dpr=window.devicePixelRatio||1,W=gbc.parentElement.clientWidth-28,H=120;
+  gbc.width=W*dpr;gbc.height=H*dpr;gbc.style.width=W+'px';gbc.style.height=H+'px';gbx.scale(dpr,dpr);gbx.clearRect(0,0,W,H);
+  if(!rows.length) return;
+  var pad={t:10,b:18,l:10,r:10},cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+  var mx=Math.max.apply(null,rows.map(function(r){return Math.max(r.entry,r.exit);}).concat([1]));
+  var slot=cw/rows.length, bw=Math.min(28,slot*0.32);
+  rows.forEach(function(r,i){
+    var cx0=pad.l+slot*i+slot/2;
+    [['entry',r.entry,GC.blue,-bw*0.6],['exit',r.exit,GC.green,bw*0.6]].forEach(function(b){
+      var h=(b[1]/mx)*ch, x=cx0+b[3]-bw/2;
+      gbx.fillStyle=b[2]; gbx.fillRect(x,pad.t+ch-h,bw,h);
+    });
+    gbx.fillStyle=GC.ink2; gbx.font='9px Roboto'; gbx.textAlign='center';
+    gbx.fillText(r.name, cx0, H-4);
+  });
+}
+
+/* =========================================================
+   VELOCITY CHART
+   ========================================================= */
+var vc,vx;
+var velHistory=[];
+function drawVelocity(hist){
+  vc=document.getElementById('velocityChart'); vx=vc.getContext('2d');
+  var dpr=window.devicePixelRatio||1,W=vc.parentElement.clientWidth-28,H=140;
+  vc.width=W*dpr;vc.height=H*dpr;vc.style.width=W+'px';vc.style.height=H+'px';vx.scale(dpr,dpr);vx.clearRect(0,0,W,H);
+  if(hist.length<2) return;
+  var pad={t:8,r:8,b:18,l:30},cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+  var mx=Math.max(2.2,Math.max.apply(null,hist));
+  vx.strokeStyle='rgba(60,64,67,0.06)';vx.lineWidth=1;
+  [.25,.5,.75,1].forEach(function(f){var y=pad.t+ch*(1-f);vx.beginPath();vx.moveTo(pad.l,y);vx.lineTo(pad.l+cw,y);vx.stroke();});
+  vx.fillStyle=GC.ink3;vx.font='9px Roboto';vx.textAlign='right';
+  [0,.5,1].forEach(function(f){vx.fillText((f*mx).toFixed(1)+' m/min',pad.l-3,pad.t+ch*(1-f)+3);});
+  vx.beginPath();
+  hist.forEach(function(v,i){
+    var x=pad.l+(i/(hist.length-1))*cw, y=pad.t+ch*(1-Math.min(1,v/mx));
+    i===0?vx.moveTo(x,y):vx.lineTo(x,y);
+  });
+  vx.strokeStyle=GC.blue;vx.lineWidth=2;vx.stroke();
+  var last=hist[hist.length-1];
+  document.getElementById('velAlert').style.display = last<0.5 ? 'block':'none';
+}
+
+/* =========================================================
+   RADAR CHART
+   ========================================================= */
+var rc,rx;
+function drawRadar(vals){
+  rc=document.getElementById('radarChart'); rx=rc.getContext('2d');
+  var dpr=window.devicePixelRatio||1,W=260,H=220;
+  rc.width=W*dpr;rc.height=H*dpr;rc.style.width=W+'px';rc.style.height=H+'px';rx.scale(dpr,dpr);rx.clearRect(0,0,W,H);
+  var cx0=W/2, cy0=H/2-6, R=80;
+  var labels=['Density','Velocity Risk','Pressure','Turbulence','Exit Gap'];
+  var keys=['density','velocity','pressure','turbulence','exitGap'];
+  var n=labels.length, ang=function(i){return -Math.PI/2 + i*(2*Math.PI/n);};
+  [0.25,0.5,0.75,1].forEach(function(f){
+    rx.beginPath();
+    for(var i=0;i<=n;i++){var a=ang(i%n),r=R*f;var x=cx0+r*Math.cos(a),y=cy0+r*Math.sin(a); i===0?rx.moveTo(x,y):rx.lineTo(x,y);}
+    rx.strokeStyle=GC.line;rx.lineWidth=1;rx.stroke();
+  });
+  for(var i=0;i<n;i++){
+    var a=ang(i);
+    rx.beginPath();rx.moveTo(cx0,cy0);rx.lineTo(cx0+R*Math.cos(a),cy0+R*Math.sin(a));rx.strokeStyle=GC.line;rx.stroke();
+    var lx=cx0+(R+18)*Math.cos(a), ly=cy0+(R+18)*Math.sin(a);
+    rx.fillStyle=GC.ink2;rx.font='9px Roboto';rx.textAlign='center';rx.fillText(labels[i],lx,ly+3);
+  }
+  rx.beginPath();
+  for(var i=0;i<=n;i++){
+    var k=keys[i%n], v=Math.max(0,Math.min(1,vals[k]||0));
+    var a=ang(i%n), r=R*v;
+    var x=cx0+r*Math.cos(a), y=cy0+r*Math.sin(a);
+    i===0?rx.moveTo(x,y):rx.lineTo(x,y);
+  }
+  rx.closePath();
+  rx.fillStyle='rgba(66,133,244,0.22)'; rx.fill();
+  rx.strokeStyle=GC.blue; rx.lineWidth=1.8; rx.stroke();
+}
+
+/* =========================================================
+   RECOMMENDATIONS
+   ========================================================= */
+function renderRecommendations(ctx){
+  var recs=[];
+  if(ctx.breachCount>0 || ctx.density>=ctx.critDensity){
+    recs.push({p:'p1',title:'Reduce inflow at Entry Gate (C2) — density breach at Event Ground',
+      meta:'Event Ground · Density '+ctx.density.toFixed(2)+' ppl/m²',status:'active'});
+  }
+  if(ctx.conflict){
+    recs.push({p:'p1',title:'Separate inbound / outbound flow — bidirectional congestion detected',
+      meta:'C2 ↔ C4 · boundary conflict',status:'progress'});
+  }
+  if(ctx.velocity<0.5 && ctx.velocity>0){
+    recs.push({p:'p1',title:'Open secondary egress — movement speed below stampede-risk threshold',
+      meta:'Event Ground · '+(ctx.velocity*60).toFixed(2)+' m/min',status:'pending'});
+  }
+  if(ctx.turbulence>=30){
+    recs.push({p:'p2',title:'Deploy crowd marshals to Event Ground — elevated directional turbulence',
+      meta:'Event Ground · Turbulence '+ctx.turbulence.toFixed(1)+'%',status:'pending'});
+  }
+  if(ctx.stagnant>2){
+    recs.push({p:'p2',title:'Investigate stagnation cluster — people not moving beyond threshold',
+      meta:'Event Ground · '+ctx.stagnant+' stagnant',status:'active'});
+  }
+  if(ctx.occPct>=70){
+    recs.push({p:'p3',title:'Broadcast capacity advisory — utilization approaching limit',
+      meta:'Capacity '+ctx.occPct+'%',status:'active'});
+  }
+  if(ctx.minsToNext<=15){
+    recs.push({p:'p3',title:'Scheduled surge in '+ctx.minsToNext+' min — pre-position marshals at Entry Gate',
+      meta:'Anticipatory · based on event schedule',status:'pending'});
+  }
+  var list=document.getElementById('rec-list');
+  if(!recs.length){ list.innerHTML='<div style="font-size:11px;color:var(--ink3);font-style:italic;padding:6px 0">No active recommendations — all signals within normal range</div>'; return; }
+  var sLabel={active:'Active',progress:'In Progress',pending:'Pending'};
+  list.innerHTML=recs.map(function(r){
+    return '<div class="rec-card '+r.p+'"><div><span class="rec-badge '+r.p+'">'+r.p.toUpperCase()+'</span><span class="rec-title">'+r.title+'</span><div class="rec-meta">'+r.meta+'</div></div><span class="rec-status '+r.status+'">'+sLabel[r.status]+'</span></div>';
+  }).join('');
+  // feed P1 recommendations into incident system
+  recs.filter(function(r){return r.p==='p1';}).forEach(function(r){
+    raiseIncident('critical', r.title, r.meta);
+  });
+  recs.filter(function(r){return r.p==='p2';}).forEach(function(r){
+    raiseIncident('high', r.title, r.meta);
+  });
+}
+
+/* =========================================================
+   PREDICTED VS ACTUAL
+   ========================================================= */
+var predHistory=[];
+function drawPredicted(hist){
+  var pc=document.getElementById('predChart'), px=pc.getContext('2d');
+  var dpr=window.devicePixelRatio||1,W=pc.parentElement.clientWidth-28,H=150;
+  pc.width=W*dpr;pc.height=H*dpr;pc.style.width=W+'px';pc.style.height=H+'px';px.scale(dpr,dpr);px.clearRect(0,0,W,H);
+  if(hist.length<2) return;
+  var pad={t:10,r:10,b:18,l:32},cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+  var mx=Math.max(10,Math.max.apply(null,hist))*1.3;
+  px.strokeStyle='rgba(60,64,67,0.06)';
+  [.25,.5,.75,1].forEach(function(f){var y=pad.t+ch*(1-f);px.beginPath();px.moveTo(pad.l,y);px.lineTo(pad.l+cw,y);px.stroke();});
+  px.fillStyle=GC.ink3;px.font='9px Roboto';px.textAlign='right';
+  [0,.5,1].forEach(function(f){px.fillText(Math.round(f*mx),pad.l-4,pad.t+ch*(1-f)+3);});
+  // actual
+  px.beginPath();
+  hist.forEach(function(v,i){var x=pad.l+(i/(hist.length-1))*cw,y=pad.t+ch*(1-Math.min(1,v/mx)); i===0?px.moveTo(x,y):px.lineTo(x,y);});
+  px.lineTo(pad.l+cw,pad.t+ch); px.lineTo(pad.l,pad.t+ch); px.closePath();
+  px.fillStyle='rgba(66,133,244,0.12)'; px.fill();
+  px.beginPath();
+  hist.forEach(function(v,i){var x=pad.l+(i/(hist.length-1))*cw,y=pad.t+ch*(1-Math.min(1,v/mx)); i===0?px.moveTo(x,y):px.lineTo(x,y);});
+  px.strokeStyle=GC.blue;px.lineWidth=2;px.stroke();
+  // projected — naive linear extrapolation of last 6 points
+  var tail = hist.slice(-6);
+  var avgDelta = tail.length>1 ? (tail[tail.length-1]-tail[0])/(tail.length-1) : 0;
+  var projPts = 8, lastVal = hist[hist.length-1];
+  px.beginPath();
+  for(var i=0;i<=projPts;i++){
+    var v = Math.max(0, lastVal + avgDelta*i);
+    var x = pad.l + cw + (i/projPts)*30;
+    var y = pad.t+ch*(1-Math.min(1,v/mx));
+    if(x>pad.l+cw+30) x=pad.l+cw+30;
+    i===0?px.moveTo(pad.l+(hist.length-1)/(hist.length-1)*cw,pad.t+ch*(1-Math.min(1,lastVal/mx))):px.lineTo(Math.min(x,pad.l+cw+30),y);
+  }
+  px.setLineDash([4,3]); px.strokeStyle='#7C3AED'; px.lineWidth=2; px.stroke(); px.setLineDash([]);
+  var peakEst = Math.max.apply(null,hist.concat([lastVal+avgDelta*projPts]));
+  set('pred-current', Math.round(lastVal));
+  set('pred-peak', Math.round(peakEst));
+  var peakIn = avgDelta>0 ? Math.round(projPts*0.7*5)+' min' : 'stable';
+  set('pred-peak-time', peakIn);
+}
+
+/* =========================================================
+   ZONE STATUS + CAMERA COMPARE
+   ========================================================= */
+function setZoneItem(prefix,countText,rateText,load,statusKey,color){
+  set(prefix+'-count',countText); set(prefix+'-rate'===prefix+'-rate'?prefix+'-rate':prefix+'-rate',rateText);
+  document.getElementById(prefix+'-fill').style.width=load+'%'; document.getElementById(prefix+'-fill').style.background=color;
+  var pillEl=document.getElementById(prefix+'-pill'); pillEl.className='pill '+statusKey; pillEl.textContent=statusKey.toUpperCase();
+}
+function renderZoneStatusAll(c){
+  var l1=Math.min(100,Math.round((c.c1Rate/20)*100)); var s1=statusFromLoad(l1);
+  setZoneItem('zs1', c.c1n+' vehicles', c.c1Rate+' /min', l1, s1, colorFromStatus(s1));
+  var l2=Math.min(100,Math.round((c.c2Rate/15)*100)); var s2=statusFromLoad(l2);
+  setZoneItem('zs2', c.c2n+' people', c.c2Rate+' /min', l2, s2, colorFromStatus(s2));
+  var s3=statusFromLoad(c.occPct);
+  setZoneItem('zs', c.count+' people', c.density.toFixed(1)+' ppl/m²', c.occPct, s3, colorFromStatus(s3));
+  var l4=Math.min(100,Math.round((c.c4Rate/15)*100)); var s4=statusFromLoad(l4);
+  setZoneItem('zs4', c.c4xV+' out', c.c4Rate+' /min', l4, s4, colorFromStatus(s4));
+}
+function drawCamCompare(c){
+  var ccc=document.getElementById('camCompareChart'),ccx=ccc.getContext('2d');
+  var dpr=window.devicePixelRatio||1,W=ccc.parentElement.clientWidth-28,H=140;
+  ccc.width=W*dpr;ccc.height=H*dpr;ccc.style.width=W+'px';ccc.style.height=H+'px';ccx.scale(dpr,dpr);ccx.clearRect(0,0,W,H);
+  var pad={t:14,r:10,b:32,l:10},cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+  var bars=[
+    {label:'C1 Bridge',pct:Math.min(100,Math.round((c.c1Rate/20)*100)),color:GC.blue,sub:c.c1Rate+'/min'},
+    {label:'C2 Entry',pct:Math.min(100,Math.round((c.c2Rate/15)*100)),color:GC.green,sub:c.c2Rate+'/min'},
+    {label:'C3 Ghat',pct:Math.min(100,c.occPct),color:GC.yellowDark,sub:c.occPct+'%'},
+    {label:'C4 Exit',pct:Math.min(100,Math.round((c.c4Rate/15)*100)),color:GC.red,sub:c.c4Rate+'/min'}
+  ];
+  var slot=cw/bars.length, bw=Math.min(46,slot*0.45);
+  bars.forEach(function(b,i){
+    var cx0=pad.l+slot*i+slot/2;
+    var h=(b.pct/100)*ch;
+    ccx.fillStyle=b.color+'22'; ccx.fillRect(cx0-bw/2,pad.t,bw,ch);
+    ccx.fillStyle=b.color; ccx.fillRect(cx0-bw/2,pad.t+ch-h,bw,h);
+    ccx.fillStyle=GC.ink; ccx.font='600 10px Roboto'; ccx.textAlign='center';
+    ccx.fillText(b.sub, cx0, pad.t+ch-h-6 < pad.t+10 ? pad.t+10 : pad.t+ch-h-6);
+    ccx.fillStyle=GC.ink2; ccx.font='9px Roboto';
+    ccx.fillText(b.label, cx0, H-18);
+    ccx.fillStyle=GC.ink3; ccx.font='8px Roboto';
+    ccx.fillText('load '+b.pct+'%', cx0, H-6);
+  });
+}
+
+/* =========================================================
+   TREND CHART + SPATIAL GRID
+   ========================================================= */
+var liveTrendDens=[],liveTrendIn=[],liveTrendOut=[];
+function drawTrend(dens,inR,outR){
+  var tc=document.getElementById('trendChart'), tx=tc.getContext('2d');
+  var dpr=window.devicePixelRatio||1,W=tc.parentElement.clientWidth-28,H=130;
+  tc.width=W*dpr;tc.height=H*dpr;tc.style.width=W+'px';tc.style.height=H+'px';tx.scale(dpr,dpr);tx.clearRect(0,0,W,H);
+  if(dens.length<2) return;
+  var pad={t:10,r:10,b:16,l:30},cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+  var mxD=Math.max(1,Math.max.apply(null,dens))*1.2;
+  var mxR=Math.max(1,Math.max.apply(null,inR.concat(outR)))*1.2;
+  function plot(arr,max,color){
+    tx.beginPath();
+    arr.forEach(function(v,i){var x=pad.l+(i/(arr.length-1))*cw,y=pad.t+ch*(1-Math.min(1,v/max)); i===0?tx.moveTo(x,y):tx.lineTo(x,y);});
+    tx.strokeStyle=color;tx.lineWidth=1.8;tx.stroke();
+  }
+  plot(dens,mxD,GC.blue); plot(inR,mxR,GC.green); plot(outR,mxR,GC.red);
+}
+function zoneAreaVal(){ return 100; }
+
+/* =========================================================
+   LEAFLET SITE MAP — Ramkund, Nashik
+   (guarded: if the Leaflet CDN failed to load, the rest of the
+   dashboard must keep working — only the map panel degrades)
+   ========================================================= */
+var mapReady = false;
+var siteMap, camMarkers={};
+var CAM_COORDS = { 1:[20.001192,73.803272], 2:[20.001172,73.798175], 3:[20.000834,73.796529], 4:[20.004171,73.792977] };
+var CAM_LABELS = { 1:'C1 — Bridge', 2:'C2 — Entry Gate', 3:'C3 — Event Ground', 4:'C4 — Exit Gate' };
+function healthColorMap(h){ return h==='live'?GC.green:h==='degraded'?GC.yellowDark:h==='frozen'?GC.red:GC.ink3; }
+function dotIcon(color){
+  return L.divIcon({ className:'', html:'<div style="width:16px;height:16px;border-radius:50%;background:'+color+';border:2px solid #fff;box-shadow:0 0 0 2px rgba(32,33,36,0.18)"></div>', iconSize:[16,16] });
+}
+try{
+  if(typeof L === 'undefined'){
+    throw new Error('Leaflet failed to load from CDN');
+  }
+  siteMap = L.map('site-map', { zoomControl:true, attributionControl:true }).setView([20.0014,73.7977], 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom:19, attribution:'&copy; OpenStreetMap contributors'
+  }).addTo(siteMap);
+  [1,2,3,4].forEach(function(cid){
+    camMarkers[cid] = L.marker(CAM_COORDS[cid], {icon:dotIcon(GC.ink3)}).addTo(siteMap).bindPopup(CAM_LABELS[cid]+'<br><i>offline</i>');
+  });
+  siteMap.fitBounds(L.latLngBounds(Object.values(CAM_COORDS)), {padding:[30,30]});
+  mapReady = true;
+} catch(err){
+  console.warn('Site map disabled:', err.message);
+  var mapEl = document.getElementById('site-map');
+  if(mapEl) mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--ink3);font-size:11px;text-align:center;padding:20px">'+
+    'Map unavailable — could not load map tiles (no internet access or the tile provider is blocked on this network).<br>Rest of the dashboard is unaffected.</div>';
+}
+function updateSiteMap(metricByCam){
+  if(!mapReady) return;
+  [1,2,3,4].forEach(function(cid){
+    var h = camHealth[cid];
+    camMarkers[cid].setIcon(dotIcon(healthColorMap(h)));
+    camMarkers[cid].setPopupContent('<b>'+CAM_LABELS[cid]+'</b><br>'+(metricByCam[cid]||'—')+'<br><span style="color:'+healthColorMap(h)+'">'+h.toUpperCase()+'</span>');
+  });
+}
+
+/* =========================================================
+   SIM ENGINE — self-contained demo data (also tries LIVE backend)
+   ========================================================= */
+var camActive={1:false,2:false,3:false,4:false};
+var simFrame=0;
+var sessionStart=Date.now();
+var maxCap=250, critDensity=4.0;
+var S = {
+  c1:{total:0,out:0}, c2:{pplIn:0,pplOut:0,rate:0}, c4:{totalOut:0,rate:0,reentry:0},
+  c3:{count:0,density:0,vel:1.1,turb:8,stagnant:0,inRate:0,outRate:0,conflict:false,breachCount:0,los:'A',losLabel:'Free Flow',losColor:GC.green}
+};
+
+/* =========================================================
+   ANNOTATED FRAME DISPLAY (live backend) + PLATE LOG RENDERER
+   ========================================================= */
+function showAnnotatedFrame(camN, b64){
+  if(!b64) return;
+  var img = document.getElementById('frame'+camN);
+  var video = document.getElementById('video'+camN);
+  img.src = 'data:image/jpeg;base64,'+b64;
+  img.classList.add('loaded');
+  video.classList.remove('loaded');
+  document.getElementById('hint'+camN).classList.add('hidden');
+  document.getElementById('overlay'+camN).classList.add('visible');
+}
+function renderPlates(list){
+  var el = document.getElementById('plates1');
+  if(!el) return;
+  if(!list || !list.length){ el.innerHTML='<div class="plate-empty">No plates logged</div>'; return; }
+  el.innerHTML = list.map(function(p){
+    return '<div class="plate-row"><span class="plate-num">'+(p.num||'—')+'</span><span class="plate-type">'+(p.type||'')+'</span><span class="plate-time">'+(p.ts||'')+'</span></div>';
+  }).join('');
+}
+function hmActiveFlag(){ return document.getElementById('hmToggle').classList.contains('active'); }
+
+/* =========================================================
+   LIVE BACKEND — WebSocket connection + payload mapping
+   Tries the real FastAPI backend first; if it's unreachable,
+   automatically falls back to SIM mode (and keeps retrying
+   in the background in case the backend comes up later).
+   ========================================================= */
+var ws=null, wsLive=false, wsRetryTimer=null;
+function setLiveBadge(isLive){
+  var b=document.getElementById('liveBadge');
+  b.classList.toggle('sim', !isLive);
+  set('liveBadgeText', isLive ? 'LIVE' : 'SIM MODE');
+}
+function connectWS(){
+  var proto = location.protocol==='https:' ? 'wss' : 'ws';
+  var url = proto+'://'+location.host+'/ws';
+  try{ ws = new WebSocket(url); } catch(e){ scheduleReconnect(); return; }
+  ws.onopen = function(){
+    wsLive = true; setLiveBadge(true);
+    logAudit('SYSTEM','Connected to live backend ('+url+')');
+  };
+  ws.onmessage = function(ev){
+    try{ var data = JSON.parse(ev.data); applyPayload(data); }
+    catch(e){ console.warn('Bad payload from backend:', e); }
+  };
+  ws.onclose = function(){
+    if(wsLive) logAudit('SYSTEM','Lost connection to backend — reverted to SIM mode');
+    wsLive = false; setLiveBadge(false);
+    scheduleReconnect();
+  };
+  ws.onerror = function(){ /* onclose follows automatically */ };
+}
+function scheduleReconnect(){
+  clearTimeout(wsRetryTimer);
+  wsRetryTimer = setTimeout(connectWS, 4000);
+}
+function sendParams(camN, params){
+  if(!ws || ws.readyState!==1) return;
+  ws.send(JSON.stringify({cam_id:'c'+camN, params:params}));
+}
+
+/* Upload a video file to the real backend so it starts processing it.
+   Works alongside the local <video> preview (used for the zoom popup
+   and instant feedback) — once the backend starts streaming, the
+   annotated frame (with boxes/heatmap) replaces the raw preview. */
+function uploadVideoToBackend(camN, file){
+  var fd = new FormData(); fd.append('file', file);
+  fetch('/upload/c'+camN, {method:'POST', body:fd})
+    .then(function(r){ return r.json(); })
+    .then(function(){ logAudit(OP.name, 'Backend started processing feed for C'+camN); })
+    .catch(function(err){ console.warn('Upload to backend failed (is the server running?):', err); });
+}
+
+/* =========================================================
+   LIVE PAYLOAD APPLICATION — maps server.py's payload shape
+   onto every element of this dashboard
+   ========================================================= */
+function applyPayload(data){
+  var cams = data.cameras||{}, sum = data.summary||{};
+  var c1=cams.c1||{}, c2=cams.c2||{}, c3=cams.c3||{}, c4=cams.c4||{};
+
+  [1,2,3,4].forEach(function(cid){
+    var cam = cams['c'+cid] || {};
+    camActive[cid] = !!cam.active;
+    if(cam.active){
+      if(cid===3 && hmActiveFlag() && cam.heatmap_b64) showAnnotatedFrame(3, cam.heatmap_b64);
+      else if(cam.frame_b64) showAnnotatedFrame(cid, cam.frame_b64);
+      updateCameraHealth(cid, true, cam.confidence_pct||0);
+      set('conf'+cid, Math.round(cam.confidence_pct||0)+'%');
+      drawSpark(cid);
+    } else {
+      camHealth[cid]='offline';
+    }
+    renderHealthPill(cid);
+  });
+
+  if(c1.active){
+    set('c1-overlay', (c1.total_in||0)+' veh');
+    set('c1-in', c1.total_in||0); set('c1-out', c1.total_out||0);
+    var tc=c1.type_counts||{};
+    set('c1-cars', tc['Car']||0); set('c1-2w', tc['2-Wheeler']||0); set('c1-buses', tc['Bus']||0); set('c1-trucks', tc['Truck']||0);
+    set('c1-rate', c1.rate_in||0);
+    renderPlates(c1.plate_log||[]);
+  }
+  if(c2.active){
+    set('c2-overlay', (c2.people_in||0)+' in');
+    set('c2-ppl-in', c2.people_in||0); set('c2-ppl-out', c2.people_out||0);
+    set('c2-total', c2.total_in||0); set('c2-rate', c2.rate_in||0);
+  }
+  var density=parseFloat(c3.density||0), velocity=parseFloat(c3.velocity||0), turbulence=parseFloat(c3.turbulence||0);
+  var occPctTop = c3.active ? Math.min(100,Math.round(c3.utilization||0)) : 0;
+  var losParts = (c3.los_label||'').split(' \u00b7 ');
+  if(c3.active){
+    set('c3-overlay', (c3.count||0)+' ppl');
+    set('c3-count', c3.count||0); set('c3-density', density.toFixed(2)); set('c3-vel', velocity.toFixed(2));
+    set('c3-los-val', losParts[0]||'\u2014');
+    set('c3-in-rate', c3.in_rate||0); set('c3-out-rate', c3.out_rate||0);
+
+    var elapsedSec=(Date.now()-sessionStart)/1000;
+    updateBaseline(density, elapsedSec);
+    var bc=baselineCompare(density, elapsedSec);
+    document.getElementById('kpi-density-baseline').className='kpi-baseline '+bc.cls;
+    set('kpi-density-baseline', bc.label);
+    var occTrendPct = bc.histAvg ? Math.round(((c3.count - bc.histAvg*100)/(bc.histAvg*100||1))*100) : 0;
+    set('kpi-occtrend', (occTrendPct>=0?'+':'')+occTrendPct+'%');
+    col('kpi-occtrend', occTrendPct>15?GC.redDark:occTrendPct<-15?GC.greenDark:GC.blueDark);
+  }
+  if(c4.active){
+    set('c4-overlay', (c4.total_out||0)+' out');
+    set('c4-out', c4.total_out||0); set('c4-rate', c4.rate_out||0); set('c4-in', c4.reentry||0);
+  }
+
+  /* KPIs */
+  set('kpi-inside', sum.people_inside||0);
+  set('kpi-risk', losParts[0]||'\u2014'); col('kpi-risk', c3.los_color||GC.green);
+  set('kpi-risk-sub', losParts[1]||'awaiting feed');
+  set('kpi-veh', sum.total_vehicles||0);
+  set('kpi-density', c3.density!=null?density.toFixed(2):'\u2014'); col('kpi-density', c3.los_color||GC.yellowDark);
+  set('kpi-vel', c3.velocity!=null?velocity.toFixed(2):'\u2014');
+  set('kpi-stag', c3.stagnant!=null?c3.stagnant:'\u2014'); col('kpi-stag', c3.stagnant>5?GC.red:c3.stagnant>2?GC.yellowDark:GC.ink);
+  set('kpi-conf', sum.confidence_avg!=null?sum.confidence_avg:'\u2014');
+
+  /* Pipeline */
+  var pipeData=[
+    {id:'pn1',vid:'pn1-v',v:c1.active?c1.total_in:null,cl:c1.active?'b':''},
+    {id:'pn2',vid:'pn2-v',v:c2.active?c2.total_in:null,cl:c2.active?'a':''},
+    {id:'pn3',vid:'pn3-v',v:c3.active?c3.count:null,cl:c3.active?(losParts[0]==='E'||losParts[0]==='F'?'r':'g'):''},
+    {id:'pn4',vid:'pn4-v',v:c4.active?c4.total_out:null,cl:c4.active?'g':''},
+  ];
+  pipeData.forEach(function(n){
+    document.getElementById(n.id).className='pipe-circle'+(n.cl?' '+n.cl:'');
+    var ve=document.getElementById(n.vid); ve.textContent=n.v!=null?n.v:'\u2014'; ve.className='pipe-num'+(n.v!=null?' on':'');
+  });
+  [['pa1',c1,c2],['pa2',c2,c3],['pa3',c3,c4]].forEach(function(x){
+    document.getElementById(x[0]).className='pipe-line'+(x[1].active&&x[2].active?' on':'');
+  });
+  set('occ-pct', c3.active?occPctTop+'%':'\u2014');
+  var fill=document.getElementById('occ-fill'); fill.style.width=occPctTop+'%'; fill.style.background=occPctTop>=90?GC.red:occPctTop>=70?GC.yellowDark:GC.green;
+
+  /* Early warning */
+  if(c3.active){
+    set('w-turb', turbulence.toFixed(1)+'%'); col('w-turb', turbulence>=60?GC.red:turbulence>=30?GC.yellowDark:GC.ink);
+    set('w-breach', c3.breach_count||0); col('w-breach', (c3.breach_count||0)>0?GC.red:GC.ink);
+    set('w-conflict', c3.conflict?'CONFLICT':'CLEAR'); col('w-conflict', c3.conflict?GC.red:GC.green);
+  }
+
+  /* Breach log */
+  var bl=c3.breach_log||[];
+  if(bl.length){
+    document.getElementById('breach-log').innerHTML = bl.map(function(b){
+      return '<div class="breach-row"><span class="breach-t">'+(b.time||'')+'</span><span class="breach-d">'+(b.density||'')+' ppl/m\u00b2</span></div>';
+    }).join('');
+  }
+
+  /* Spatial grid */
+  if(c3.active && c3.grid_counts && c3.grid_counts.length){
+    var flat=[].concat.apply([],c3.grid_counts);
+    var cArea=zoneAreaVal()/(flat.length||1);
+    document.getElementById('spatial-grid').innerHTML = flat.map(function(cnt){
+      var d=cnt/cArea,bg,bdr,tc;
+      if(d<3){bg='#E6F4EA';bdr='rgba(52,168,83,0.3)';tc=GC.greenDark;}
+      else if(d<5){bg='#FEF7E0';bdr='rgba(227,116,0,0.3)';tc=GC.yellowDark;}
+      else{bg='#FCE8E6';bdr='rgba(197,34,31,0.3)';tc=GC.redDark;}
+      return '<div class="s-cell" style="background:'+bg+';border-color:'+bdr+';color:'+tc+'">'+cnt+'<div class="s-cell-sub">'+d.toFixed(1)+'/m\u00b2</div></div>';
+    }).join('');
+  }
+
+  /* Trend chart — backend already aggregates these rolling arrays */
+  if(c3.trend_density && c3.trend_density.length>1){
+    drawTrend(c3.trend_density, c3.trend_in_rate||[], c3.trend_out_rate||[]);
+  }
+
+  /* Velocity + radar */
+  if(c3.active){
+    velHistory.push(Math.max(0,velocity*60)); if(velHistory.length>40) velHistory.shift();
+    drawVelocity(velHistory);
+    drawRadar({
+      density: Math.min(1,density/critDensity),
+      velocity: Math.max(0,1-Math.min(1,velocity/1.5)),
+      pressure: Math.min(1,occPctTop/100),
+      turbulence: Math.min(1,turbulence/100),
+      exitGap: Math.min(1, Math.abs((c3.in_rate||0)-(c3.out_rate||0))/Math.max(1,(c3.in_rate||0)+(c3.out_rate||0)+1))
+    });
+  }
+
+  var minsToNext = renderSchedule();
+  renderRecommendations({density:density,critDensity:critDensity,conflict:!!c3.conflict,velocity:velocity,turbulence:turbulence,
+    stagnant:c3.stagnant||0,occPct:occPctTop,breachCount:c3.breach_count||0,minsToNext:minsToNext});
+
+  /* Predicted vs actual */
+  if(c3.active){
+    predHistory.push(c3.count||0); if(predHistory.length>50) predHistory.shift();
+    drawPredicted(predHistory);
+    var riskIdx=Math.min(10,(density*1.2 + turbulence/12)).toFixed(1);
+    set('pred-risk', riskIdx+'/10');
+  }
+
+  /* Gate flow */
+  var gateRows=[];
+  if(c1.active) gateRows.push({name:'Gate 1 \u2014 Bridge (C1)', entry:c1.total_in||0, exit:c1.total_out||0, cap:Math.max(c1.total_in||0,c1.total_out||0,20)});
+  if(c2.active) gateRows.push({name:'Gate 2 \u2014 Entry (C2, people)', entry:c2.people_in||0, exit:c2.people_out||0, cap:Math.max(c2.people_in||0,c2.people_out||0,20)});
+  if(c4.active) gateRows.push({name:'Gate 3 \u2014 Exit (C4)', entry:c4.reentry||0, exit:c4.total_out||0, cap:Math.max(c4.reentry||0,c4.total_out||0,20)});
+  if(gateRows.length) renderGateFlow(gateRows);
+
+  /* Zone status + camera compare + map */
+  var ctx={
+    c1n:c1.total_in||0, c1xV:c1.total_out||0, c1Rate:c1.rate_in||0,
+    c2n:c2.people_in||0, c2xV:c2.people_out||0, c2Rate:c2.rate_in||0,
+    c4n:c4.reentry||0, c4xV:c4.total_out||0, c4Rate:c4.rate_out||0,
+    density:density, occPct:occPctTop, count:c3.count||0
+  };
+  renderZoneStatusAll(ctx);
+  drawCamCompare(ctx);
+  updateSiteMap({
+    1: c1.active ? (ctx.c1Rate+' veh/min') : 'no feed',
+    2: c2.active ? (ctx.c2Rate+' in/min') : 'no feed',
+    3: c3.active ? (density.toFixed(2)+' ppl/m\u00b2') : 'no feed',
+    4: c4.active ? (ctx.c4Rate+' /min') : 'no feed'
+  });
+
+  checkFrozen();
+}
+
+document.querySelectorAll('input[type=file]').forEach(function(inp){
+  inp.addEventListener('change', function(e){
+    var camN = inp.id.replace('file','');
+    if(!e.target.files.length) return;
+    var file = e.target.files[0];
+    document.getElementById('hint'+camN).classList.add('hidden');
+    var video = document.getElementById('video'+camN);
+    video.src = URL.createObjectURL(file);
+    video.loop=true; video.muted=true; video.play();
+    video.classList.add('loaded');
+    logAudit(OP.name||'Operator', 'Uploaded feed for camera C'+camN);
+    // Always try the real backend — if it's not running, this just
+    // fails silently and the local preview above (plus SIM mode for
+    // every other metric) keeps the dashboard usable.
+    uploadVideoToBackend(camN, file);
+    if(!wsLive) camActive[camN]=true; // drive SIM engine locally until/unless live data takes over
+  });
+});
+
+function losFromDensity(d){
+  if(d<1) return {l:'A',label:'Free Flow',c:GC.green};
+  if(d<2) return {l:'B',label:'Comfortable',c:GC.green};
+  if(d<3) return {l:'C',label:'Restricted',c:GC.yellowDark};
+  if(d<4) return {l:'D',label:'Dense',c:GC.yellowDark};
+  if(d<6) return {l:'E',label:'Very Dense',c:GC.red};
+  return {l:'F',label:'Crush Risk',c:GC.redDark};
+}
+
+function simStep(){
+  if(wsLive) return; // real backend data is driving the dashboard — don't overwrite it with random SIM data
+  simFrame++;
+  var t = simFrame;
+  if(camActive[1]){ S.c1.total += Math.random()<0.5?1:0; if(Math.random()<0.05) S.c1.out+=1; }
+  if(camActive[2]){ S.c2.pplIn += Math.random()<0.6?1:0; if(Math.random()<0.05) S.c2.pplOut+=1; S.c2.rate=Math.round(8+Math.random()*6); }
+  if(camActive[4]){ S.c4.totalOut += Math.random()<0.55?1:0; if(Math.random()<0.04) S.c4.reentry+=1; S.c4.rate=Math.round(7+Math.random()*6); }
+  if(camActive[3]){
+    var wave = Math.sin(t/120)*1.5;
+    S.c3.density = Math.max(0.2, 2.4 + wave + (Math.random()-0.5)*0.4);
+    S.c3.count = Math.round(S.c3.density*100);
+    S.c3.vel = Math.max(0.05, 1.3 - wave*0.3 + (Math.random()-0.5)*0.2);
+    S.c3.turb = Math.max(0,Math.min(100, 18 + wave*10 + (Math.random()-0.5)*8));
+    S.c3.stagnant = Math.max(0, Math.round(2+wave*1.5));
+    S.c3.inRate = Math.round(6+Math.random()*5); S.c3.outRate = Math.round(5+Math.random()*5);
+    S.c3.conflict = S.c3.inRate>=3 && S.c3.outRate>=3 && Math.random()<0.15;
+    if(S.c3.density>=critDensity){ S.c3.breachCount = camActive[3] ? S.c3.breachCount + (Math.random()<0.1?1:0) : S.c3.breachCount; }
+    var los = losFromDensity(S.c3.density);
+    S.c3.los=los.l; S.c3.losLabel=los.label; S.c3.losColor=los.c;
+  }
+  [1,2,3,4].forEach(function(cid){
+    if(!camActive[cid]) return;
+    var conf = 60 + Math.random()*30;
+    updateCameraHealth(cid, true, conf);
+    set('conf'+cid, Math.round(conf)+'%');
+    drawSpark(cid);
+    renderHealthPill(cid);
+  });
+
+  renderSimUI();
+}
+
+function renderSimUI(){
+  if(camActive[1]){ markActive(1); set('c1-overlay',S.c1.total+' veh'); document.getElementById('overlay1').classList.add('visible');
+    set('c1-in',S.c1.total); set('c1-out',S.c1.out); set('c1-rate',Math.round(S.c1.total/Math.max(1,simFrame/600)));
+    set('c1-cars',Math.round(S.c1.total*0.55)); set('c1-2w',Math.round(S.c1.total*0.3)); set('c1-buses',Math.round(S.c1.total*0.08)); set('c1-trucks',Math.round(S.c1.total*0.07)); }
+  if(camActive[2]){ markActive(2); set('c2-overlay',S.c2.pplIn+' in'); document.getElementById('overlay2').classList.add('visible');
+    set('c2-ppl-in',S.c2.pplIn); set('c2-ppl-out',S.c2.pplOut); set('c2-total',S.c2.pplIn); set('c2-rate',S.c2.rate); }
+  if(camActive[4]){ markActive(4); set('c4-overlay',S.c4.totalOut+' out'); document.getElementById('overlay4').classList.add('visible');
+    set('c4-out',S.c4.totalOut); set('c4-rate',S.c4.rate); set('c4-in',S.c4.reentry); }
+  if(camActive[3]){
+    markActive(3); set('c3-overlay',S.c3.count+' ppl'); document.getElementById('overlay3').classList.add('visible');
+    set('c3-count',S.c3.count); set('c3-density',S.c3.density.toFixed(2)); set('c3-vel',S.c3.vel.toFixed(2));
+    set('c3-los-val',S.c3.los); set('c3-in-rate',S.c3.inRate); set('c3-out-rate',S.c3.outRate);
+    var elapsedSec=(Date.now()-sessionStart)/1000;
+    updateBaseline(S.c3.density, elapsedSec);
+    var bc=baselineCompare(S.c3.density, elapsedSec);
+    document.getElementById('kpi-density-baseline').className='kpi-baseline '+bc.cls;
+    set('kpi-density-baseline', bc.label);
+    var occPct=Math.min(100,Math.round(S.c3.count/maxCap*100));
+    var occTrendPct = bc.histAvg ? Math.round(((S.c3.count - bc.histAvg*100)/(bc.histAvg*100||1))*100) : 0;
+    set('kpi-occtrend', (occTrendPct>=0?'+':'')+occTrendPct+'%'); col('kpi-occtrend', occTrendPct>15?GC.redDark:occTrendPct<-15?GC.greenDark:GC.blueDark);
+  }
+
+  /* KPIs */
+  var peopleInside = Math.max(0, S.c2.pplIn - S.c4.totalOut);
+  set('kpi-inside', peopleInside);
+  set('kpi-risk', S.c3.los); col('kpi-risk', S.c3.losColor); set('kpi-risk-sub', S.c3.losLabel);
+  set('kpi-veh', S.c1.total);
+  set('kpi-density', camActive[3]?S.c3.density.toFixed(2):'—'); col('kpi-density', S.c3.losColor);
+  set('kpi-vel', camActive[3]?S.c3.vel.toFixed(2):'—');
+  set('kpi-stag', camActive[3]?S.c3.stagnant:'—'); col('kpi-stag', S.c3.stagnant>5?GC.red:S.c3.stagnant>2?GC.yellowDark:GC.ink);
+  set('kpi-conf', camActive[3]?(60+Math.random()*15).toFixed(1):'—');
+
+  /* Pipeline */
+  var pipeData=[
+    {id:'pn1',vid:'pn1-v',v:camActive[1]?S.c1.total:null,cl:camActive[1]?'b':''},
+    {id:'pn2',vid:'pn2-v',v:camActive[2]?S.c2.pplIn:null,cl:camActive[2]?'a':''},
+    {id:'pn3',vid:'pn3-v',v:camActive[3]?S.c3.count:null,cl:camActive[3]?(S.c3.los==='E'||S.c3.los==='F'?'r':'g'):''},
+    {id:'pn4',vid:'pn4-v',v:camActive[4]?S.c4.totalOut:null,cl:camActive[4]?'g':''},
+  ];
+  pipeData.forEach(function(n){
+    document.getElementById(n.id).className='pipe-circle'+(n.cl?' '+n.cl:'');
+    var ve=document.getElementById(n.vid); ve.textContent=n.v!==null?n.v:'—'; ve.className='pipe-num'+(n.v!==null?' on':'');
+  });
+  [['pa1',1,2],['pa2',2,3],['pa3',3,4]].forEach(function(x){
+    document.getElementById(x[0]).className='pipe-line'+(camActive[x[1]]&&camActive[x[2]]?' on':'');
+  });
+  var occPctTop=camActive[3]?Math.min(100,Math.round(S.c3.count/maxCap*100)):0;
+  set('occ-pct',camActive[3]?occPctTop+'%':'—');
+  var fill=document.getElementById('occ-fill'); fill.style.width=occPctTop+'%'; fill.style.background=occPctTop>=90?GC.red:occPctTop>=70?GC.yellowDark:GC.green;
+
+  if(camActive[3]){
+    set('w-turb',S.c3.turb.toFixed(1)+'%'); col('w-turb',S.c3.turb>=60?GC.red:S.c3.turb>=30?GC.yellowDark:GC.ink);
+    set('w-breach',S.c3.breachCount); col('w-breach',S.c3.breachCount>0?GC.red:GC.ink);
+    set('w-conflict',S.c3.conflict?'CONFLICT':'CLEAR'); col('w-conflict',S.c3.conflict?GC.red:GC.green);
+    if(S.c3.density>=critDensity) raiseIncident('critical','Density breach at Event Ground','C3 · '+S.c3.density.toFixed(2)+' ppl/m²');
+    if(S.c3.conflict) raiseIncident('high','Bidirectional congestion at zone boundary','C2 ↔ C4');
+  }
+
+  /* trend */
+  if(camActive[3]){
+    liveTrendDens.push(S.c3.density); liveTrendIn.push(S.c3.inRate); liveTrendOut.push(S.c3.outRate);
+    if(liveTrendDens.length>80){ liveTrendDens.shift(); liveTrendIn.shift(); liveTrendOut.shift(); }
+    drawTrend(liveTrendDens,liveTrendIn,liveTrendOut);
+    if(S.c3.density>=critDensity){
+      var bl=document.getElementById('breach-log');
+      var row='<div class="breach-row"><span class="breach-t">'+pad2(new Date().getHours())+':'+pad2(new Date().getMinutes())+'</span><span class="breach-d">'+S.c3.density.toFixed(2)+' ppl/m²</span></div>';
+      if(bl.querySelector('div[style]')) bl.innerHTML='';
+      bl.innerHTML = row + bl.innerHTML;
+    }
+    var flat=[]; for(var i=0;i<9;i++) flat.push(Math.max(0,Math.round(S.c3.count/9 + (Math.random()-0.5)*S.c3.count/9)));
+    var cArea = zoneAreaVal()/flat.length;
+    document.getElementById('spatial-grid').innerHTML = flat.map(function(cnt){
+      var d=cnt/cArea,bg,bdr,tc;
+      if(d<3){bg='#E6F4EA';bdr='rgba(52,168,83,0.3)';tc=GC.greenDark;}
+      else if(d<5){bg='#FEF7E0';bdr='rgba(227,116,0,0.3)';tc=GC.yellowDark;}
+      else{bg='#FCE8E6';bdr='rgba(197,34,31,0.3)';tc=GC.redDark;}
+      return '<div class="s-cell" style="background:'+bg+';border-color:'+bdr+';color:'+tc+'">'+cnt+'<div class="s-cell-sub">'+d.toFixed(1)+'/m²</div></div>';
+    }).join('');
+  }
+
+  /* velocity + radar */
+  if(camActive[3]){
+    velHistory.push(Math.max(0,S.c3.vel*60)); if(velHistory.length>40) velHistory.shift();
+    drawVelocity(velHistory);
+    drawRadar({
+      density: Math.min(1,S.c3.density/critDensity),
+      velocity: Math.max(0,1-Math.min(1,S.c3.vel/1.5)),
+      pressure: Math.min(1,occPctTop/100),
+      turbulence: Math.min(1,S.c3.turb/100),
+      exitGap: Math.min(1, Math.abs(S.c3.inRate-S.c3.outRate)/Math.max(1,S.c3.inRate+S.c3.outRate+1))
+    });
+  }
+
+  var minsToNext = renderSchedule();
+  renderRecommendations({density:S.c3.density,critDensity:critDensity,conflict:S.c3.conflict,velocity:S.c3.vel,turbulence:S.c3.turb,stagnant:S.c3.stagnant,occPct:occPctTop,breachCount:S.c3.breachCount,minsToNext:minsToNext});
+
+  if(camActive[3]){
+    predHistory.push(S.c3.count); if(predHistory.length>50) predHistory.shift();
+    drawPredicted(predHistory);
+    var riskIdx=Math.min(10,(S.c3.density*1.2 + S.c3.turb/12)).toFixed(1);
+    set('pred-risk', riskIdx+'/10');
+  }
+
+  var gateRows=[];
+  if(camActive[1]) gateRows.push({name:'Gate 1 — Bridge (C1)',entry:S.c1.total,exit:S.c1.out,cap:Math.max(S.c1.total,S.c1.out,20)});
+  if(camActive[2]) gateRows.push({name:'Gate 2 — Entry (C2, people)',entry:S.c2.pplIn,exit:S.c2.pplOut,cap:Math.max(S.c2.pplIn,S.c2.pplOut,20)});
+  if(camActive[4]) gateRows.push({name:'Gate 3 — Exit (C4)',entry:S.c4.reentry,exit:S.c4.totalOut,cap:Math.max(S.c4.reentry,S.c4.totalOut,20)});
+  if(gateRows.length) renderGateFlow(gateRows);
+
+  var ctx={c1n:S.c1.total,c1xV:S.c1.out,c1Rate:Math.round(S.c1.total/Math.max(1,simFrame/600)),
+    c2n:S.c2.pplIn,c2xV:S.c2.pplOut,c2Rate:S.c2.rate,
+    c4n:S.c4.reentry,c4xV:S.c4.totalOut,c4Rate:S.c4.rate,
+    density:S.c3.density,occPct:occPctTop,count:S.c3.count};
+  renderZoneStatusAll(ctx);
+  drawCamCompare(ctx);
+
+  updateSiteMap({
+    1: camActive[1] ? (ctx.c1Rate+' veh/min') : 'no feed',
+    2: camActive[2] ? (S.c2.rate+' in/min') : 'no feed',
+    3: camActive[3] ? (S.c3.density.toFixed(2)+' ppl/m²') : 'no feed',
+    4: camActive[4] ? (S.c4.rate+' /min') : 'no feed'
+  });
+
+  checkFrozen();
+}
+
+function markActive(camN){
+  // visual active dot kept on health pill itself; placeholder for parity with original card status dot
+}
+
+setInterval(simStep, 800);
+renderSchedule();
+renderIncidents();
+renderAudit();
+connectWS();   // try the real backend first; auto-falls back to SIM if unreachable, and keeps retrying
+</script>
+</body>
+</html>
